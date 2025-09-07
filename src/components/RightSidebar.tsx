@@ -10,11 +10,13 @@ import { useFollowing } from '@/lib/contexts/FollowingContext';
 interface RightSidebarProps {
   posts: Post[];
   isLoaded: boolean;
+  onNavigateToProfile?: (userId: string) => void;
 }
 
 export default function RightSidebar({ 
   posts, 
-  isLoaded
+  isLoaded,
+  onNavigateToProfile
 }: RightSidebarProps) {
   const { following, suggestions } = useFollowing();
   return (
@@ -30,7 +32,7 @@ export default function RightSidebar({
       style={{ width: '340px' }}
     >
       <FixturesCard />
-      <FollowingCard list={following} onToggle={() => {}} />
+      <FollowingCard list={following} onToggle={() => {}} onNavigateToProfile={onNavigateToProfile} />
       <TopArticlesCard articles={posts} />
     </aside>
   );

@@ -14,9 +14,10 @@ interface FeedProps {
   selectedSport?: string;
   selected?: string;
   onLikeChange: (postId: string, newLikes: number, newLikedBy: string[]) => void;
+  onNavigateToProfile?: (userId: string) => void;
 }
 
-export default function Feed({ posts, isLoaded, query, onQueryChange, selectedSport, selected, onLikeChange }: FeedProps) {
+export default function Feed({ posts, isLoaded, query, onQueryChange, selectedSport, selected, onLikeChange, onNavigateToProfile }: FeedProps) {
   return (
     <main className="flex-1 flex flex-col overflow-hidden">
       <FeedHeader isLoaded={isLoaded} query={query} onQueryChange={onQueryChange} selected={selected} />
@@ -30,7 +31,7 @@ export default function Feed({ posts, isLoaded, query, onQueryChange, selectedSp
               `delay-[${Math.min(idx * 60, 400)}ms]`
             ].join(' ')}
           >
-            <PostCard post={post} onLikeChange={onLikeChange} />
+            <PostCard post={post} onLikeChange={onLikeChange} onNavigateToProfile={onNavigateToProfile} />
           </div>
         ))}
         {posts.length === 0 && (

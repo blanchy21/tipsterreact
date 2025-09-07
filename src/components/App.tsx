@@ -36,6 +36,7 @@ function AppContent() {
   const [showLandingPage, setShowLandingPage] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('login');
+  const [viewingUserId, setViewingUserId] = useState<string | null>(null);
 
   useEffect(() => {
     // Check if user has seen landing page
@@ -181,6 +182,18 @@ function AppContent() {
     setShowAuthModal(false);
   };
 
+  const handleNavigateToProfile = (userId: string) => {
+    setViewingUserId(userId);
+    setSelected('profile');
+  };
+
+  const handleProfileNavigation = (page: string) => {
+    if (page !== 'profile') {
+      setViewingUserId(null);
+    }
+    setSelected(page);
+  };
+
   const handleShowLandingPage = () => {
     setShowLandingPage(true);
   };
@@ -275,7 +288,7 @@ function AppContent() {
 
           {selected === 'profile' ? (
             <div className="flex-1 overflow-y-auto">
-              <ProfilePage onNavigate={setSelected} />
+              <ProfilePage onNavigate={handleProfileNavigation} userId={viewingUserId || undefined} />
             </div>
           ) : selected === 'messages' ? (
             <div className="flex-1">
@@ -307,11 +320,13 @@ function AppContent() {
                 selectedSport={selectedSport}
                 selected={selected}
                 onLikeChange={handleLikeChange}
+                onNavigateToProfile={handleNavigateToProfile}
               />
 
               <RightSidebar
                 posts={posts}
                 isLoaded={isLoaded}
+                onNavigateToProfile={handleNavigateToProfile}
               />
             </>
           )}

@@ -388,7 +388,7 @@ export const getUserFollowers = async (userId: string): Promise<User[]> => {
         const followerData = followerDoc.data();
         return { 
           id: followerDoc.id,
-          name: followerData.name || 'Unknown User',
+          name: followerData.displayName || followerData.name || 'Anonymous User',
           handle: followerData.handle || `@user${followerDoc.id.slice(0, 8)}`,
           avatar: normalizeImageUrl(followerData.photoURL || followerData.avatar || 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=96&h=96&fit=crop&crop=face'),
           followers: followerData.followers || [],
@@ -458,7 +458,7 @@ export const getUserFollowing = async (userId: string): Promise<User[]> => {
         const followingData = followingDoc.data();
         return { 
           id: followingDoc.id,
-          name: followingData.name || 'Unknown User',
+          name: followingData.displayName || followingData.name || 'Anonymous User',
           handle: followingData.handle || `@user${followingDoc.id.slice(0, 8)}`,
           avatar: normalizeImageUrl(followingData.photoURL || followingData.avatar || 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=96&h=96&fit=crop&crop=face'),
           followers: followingData.followers || [],
@@ -668,7 +668,7 @@ export const getUserProfile = async (userId: string): Promise<User | null> => {
       const userData = userSnap.data();
       return { 
         id: userSnap.id,
-        name: userData.name || 'Unknown User',
+        name: userData.displayName || userData.name || 'Anonymous User',
         handle: userData.handle || `@user${userSnap.id.slice(0, 8)}`,
         avatar: normalizeImageUrl(userData.photoURL || userData.avatar || 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=96&h=96&fit=crop&crop=face'),
         followers: userData.followers || [],

@@ -15,6 +15,7 @@ interface ProfileContextType {
   addPhoto: (file: File) => Promise<boolean>;
   removePhoto: (photoUrl: string) => Promise<boolean>;
   refreshProfile: () => Promise<void>;
+  loadUserProfile: (userId: string) => Promise<void>;
 }
 
 const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
@@ -55,6 +56,10 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
     if (user?.uid) {
       await loadProfile(user.uid);
     }
+  };
+
+  const loadUserProfile = async (userId: string) => {
+    await loadProfile(userId);
   };
 
   const updateProfile = async (profileData: Partial<User>): Promise<boolean> => {
@@ -192,7 +197,8 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
     uploadCoverPhoto,
     addPhoto,
     removePhoto,
-    refreshProfile
+    refreshProfile,
+    loadUserProfile
   };
 
   return (

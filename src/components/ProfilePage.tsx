@@ -73,11 +73,12 @@ interface RecentPost {
 
 interface ProfilePageProps {
   onNavigate?: (page: string) => void;
+  userId?: string;
 }
 
-const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
+const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
   const { user: currentUser } = useAuth();
-  const { profile, loading: profileLoading } = useProfile();
+  const { profile, loading: profileLoading, loadUserProfile } = useProfile();
   const { following, followers } = useFollowing();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [userStats, setUserStats] = useState<ProfileStats>({
@@ -102,6 +103,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
     followersCount: 0,
     followingCount: 0
   } : null);
+
+  // Load user profile when userId changes
+  useEffect(() => {
+    if (userId && userId !== currentUser?.uid) {
+      loadUserProfile(userId);
+    }
+  }, [userId, currentUser?.uid, loadUserProfile]);
 
   // Load user stats when profileUser changes
   useEffect(() => {

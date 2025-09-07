@@ -6,13 +6,15 @@ import { Users } from 'lucide-react';
 import { User } from '@/lib/types';
 import { normalizeImageUrl } from '@/lib/imageUtils';
 import AvatarWithFallback from './AvatarWithFallback';
+import UserProfileLink from './UserProfileLink';
 
 interface FollowingCardProps {
   list: User[];
   onToggle: (id: string) => void;
+  onNavigateToProfile?: (userId: string) => void;
 }
 
-export default function FollowingCard({ list, onToggle }: FollowingCardProps) {
+export default function FollowingCard({ list, onToggle, onNavigateToProfile }: FollowingCardProps) {
   return (
     <section className="rounded-xl bg-white/[0.03] ring-1 ring-white/5 overflow-hidden flex flex-col max-h-96">
       <div className="px-4 py-3 border-b border-white/5 flex items-center gap-2 flex-shrink-0">
@@ -24,15 +26,29 @@ export default function FollowingCard({ list, onToggle }: FollowingCardProps) {
           <div key={user.id} className="px-4 py-3 flex items-center gap-3">
             <AvatarWithFallback
               src={user.avatar}
-              alt={user.name || 'User'}
-              name={user.name || 'User'}
+              alt={user.name || user.handle || 'User'}
+              name={user.name || user.handle || 'User'}
               size={36}
               className="ring-1 ring-white/10 flex-shrink-0"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-200 truncate">{user.name}</span>
-                <span className="text-xs text-slate-500 truncate">{user.handle}</span>
+                {onNavigateToProfile ? (
+                  <UserProfileLink 
+                    user={user} 
+                    onNavigateToProfile={onNavigateToProfile}
+                    className="text-sm text-slate-200 truncate hover:text-blue-400"
+                  >
+                    {user.name || user.handle || 'Anonymous User'}
+                  </UserProfileLink>
+                ) : (
+                  <span className="text-sm text-slate-200 truncate">
+                    {user.name || user.handle || 'Anonymous User'}
+                  </span>
+                )}
+                {user.handle && user.name !== user.handle && (
+                  <span className="text-xs text-slate-500 truncate">{user.handle}</span>
+                )}
               </div>
               <div className="text-xs text-emerald-300/90">{user.followersCount || 0} followers</div>
             </div>
