@@ -8,15 +8,13 @@ import TopArticlesCard from './TopArticlesCard';
 import { useFollowing } from '@/lib/contexts/FollowingContext';
 
 interface RightSidebarProps {
-  fixtures: Fixture[];
   posts: Post[];
   isLoaded: boolean;
 }
 
 export default function RightSidebar({ 
-  fixtures, 
   posts, 
-  isLoaded 
+  isLoaded
 }: RightSidebarProps) {
   const { following, suggestions } = useFollowing();
   return (
@@ -31,7 +29,7 @@ export default function RightSidebar({
       ].join(' ')}
       style={{ width: '340px' }}
     >
-      <FixturesCard fixtures={fixtures} />
+      <FixturesCard />
       <FollowingCard list={following} onToggle={() => {}} />
       <TopArticlesCard articles={posts} />
     </aside>

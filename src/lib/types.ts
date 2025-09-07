@@ -55,7 +55,11 @@ export interface Fixture {
   league: string;
   teams: string;
   market: string;
-  odds: number;
+  odds: string | number;
+  matchDate?: string;
+  isFinished?: boolean;
+  score?: string | null;
+  venue?: string;
 }
 
 export interface FollowingUser {

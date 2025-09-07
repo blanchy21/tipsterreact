@@ -14,7 +14,7 @@ interface FollowingCardProps {
 
 export default function FollowingCard({ list, onToggle }: FollowingCardProps) {
   return (
-    <section className="rounded-xl bg-white/[0.03] ring-1 ring-white/5 overflow-hidden flex flex-col max-h-80">
+    <section className="rounded-xl bg-white/[0.03] ring-1 ring-white/5 overflow-hidden flex flex-col max-h-96">
       <div className="px-4 py-3 border-b border-white/5 flex items-center gap-2 flex-shrink-0">
         <Users className="w-4 h-4 text-slate-300" />
         <h3 className="text-slate-100 font-semibold tracking-tight">Following</h3>

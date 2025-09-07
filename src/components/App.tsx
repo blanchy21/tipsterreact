@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Post, FollowingUser } from '@/lib/types';
-import { sampleFixtures, sampleFollowing, sampleTrending } from '@/lib/utils';
+import { sampleFollowing, sampleTrending } from '@/lib/utils';
 import { getPosts, createPost, togglePostLike, incrementPostViews } from '@/lib/firebase/firebaseUtils';
 import Sidebar from './Sidebar';
 import MobileHeader from './MobileHeader';
@@ -310,7 +310,6 @@ function AppContent() {
               />
 
               <RightSidebar
-                fixtures={sampleFixtures}
                 posts={posts}
                 isLoaded={isLoaded}
               />
