@@ -304,7 +304,7 @@ function AppContent() {
             </div>
           ) : selected === 'following' ? (
             <div className="flex-1">
-              <FollowingPage />
+              <FollowingPage onNavigateToProfile={handleNavigateToProfile} />
             </div>
           ) : selected === 'admin' ? (
             <div className="flex-1">

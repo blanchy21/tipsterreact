@@ -664,57 +664,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
         </section>
       </div>
 
-      <style jsx>{`
-        @keyframes fadeInBlur {
-          from {
-            opacity: 0;
-            filter: blur(20px);
-          }
-          to {
-            opacity: 1;
-            filter: blur(0);
-          }
-        }
-
-        @keyframes fadeInSlideUp {
-          from {
-            opacity: 0;
-            transform: translateY(30px);
-            filter: blur(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-            filter: blur(0);
-          }
-        }
-
-        @keyframes fadeInSlideRight {
-          from {
-            opacity: 0;
-            transform: translateX(-30px);
-            filter: blur(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0);
-            filter: blur(0);
-          }
-        }
-
-        @keyframes fadeInSlideLeft {
-          from {
-            opacity: 0;
-            transform: translateX(30px);
-            filter: blur(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0);
-            filter: blur(0);
-          }
-        }
-      `}</style>
       
       {/* Profile Edit Modal */}
       <ProfileEditModal 

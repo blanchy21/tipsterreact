@@ -18,12 +18,14 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import { normalizeImageUrl } from '@/lib/imageUtils';
 import { checkUserProfileExists } from '@/lib/firebase/firebaseUtils';
 import FollowButton from './FollowButton';
+import UserProfileLink from './UserProfileLink';
 
 interface FollowingPageProps {
   initialTab?: 'following' | 'followers' | 'suggestions' | 'search';
+  onNavigateToProfile?: (userId: string) => void;
 }
 
-const FollowingPage: React.FC<FollowingPageProps> = ({ initialTab = 'following' }) => {
+const FollowingPage: React.FC<FollowingPageProps> = ({ initialTab = 'following', onNavigateToProfile }) => {
   const { 
     following, 
     followers, 
@@ -100,7 +102,17 @@ const FollowingPage: React.FC<FollowingPageProps> = ({ initialTab = 'following' 
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <h3 className="font-semibold text-white truncate">{user.name}</h3>
+            {onNavigateToProfile ? (
+              <UserProfileLink 
+                user={user} 
+                onNavigateToProfile={onNavigateToProfile}
+                className="font-semibold text-white truncate hover:text-blue-400"
+              >
+                {user.name}
+              </UserProfileLink>
+            ) : (
+              <h3 className="font-semibold text-white truncate">{user.name}</h3>
+            )}
             {user.isVerified && (
               <Check className="w-4 h-4 text-blue-400 flex-shrink-0" />
             )}

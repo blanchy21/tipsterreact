@@ -95,8 +95,14 @@ export default function FixturesCard({}: FixturesCardProps) {
                 <ExternalLink className="w-4 h-4 text-white flex-shrink-0" />
               </div>
               
-              {/* Hover gradient effect */}
-              <div className={`absolute inset-0 rounded-lg bg-gradient-to-r ${sport.color} opacity-0 group-hover:opacity-10 transition-opacity duration-200`}></div>
+              {/* Sport color indicator - visible by default */}
+              <div className={`absolute inset-0 rounded-lg bg-gradient-to-r ${sport.color} opacity-5 group-hover:opacity-15 transition-opacity duration-200`}></div>
+              
+              {/* Colored left border accent */}
+              <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-lg bg-gradient-to-b ${sport.color} opacity-60`}></div>
+              
+              {/* Enhanced hover effect */}
+              <div className="absolute inset-0 rounded-lg bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
             </button>
           ))}
         </div>
