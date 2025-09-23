@@ -144,3 +144,30 @@ export interface CommentFormData {
   content: string;
   parentId?: string;
 }
+
+// Sport-based chat types
+export interface SportChatMessage {
+  id: string;
+  content: string;
+  sender: 'user' | 'ai';
+  timestamp: string;
+  type: 'text' | 'image' | 'file';
+  sport: string;
+  userId?: string;
+  userName?: string;
+  userAvatar?: string;
+}
+
+export interface SportChatRoom {
+  id: string;
+  sport: string;
+  name: string;
+  description: string;
+  icon: string;
+  messages: SportChatMessage[];
+  lastMessage?: SportChatMessage;
+  participantCount: number;
+  isActive: boolean;
+}
+
+export type SportType = 'general' | 'football' | 'horse-racing' | 'golf';

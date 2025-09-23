@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Database, Trash2, Users, FileText, Loader2 } from 'lucide-react';
 import { populateTestData, clearTestData } from '@/lib/populateTestData';
+import AuthTest from './AuthTest';
 
 const AdminPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -63,6 +64,11 @@ const AdminPage: React.FC = () => {
             {message.text}
           </div>
         )}
+
+        {/* Authentication Test */}
+        <div className="mb-8">
+          <AuthTest />
+        </div>
 
         {/* Actions */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

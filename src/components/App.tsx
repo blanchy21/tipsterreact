@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Post, FollowingUser } from '@/lib/types';
-import { sampleFollowing, sampleTrending } from '@/lib/utils';
+// Removed hardcoded sample data - now using dynamic data
 import { getPosts, createPost, togglePostLike, incrementPostViews } from '@/lib/firebase/firebaseUtils';
 import Sidebar from './Sidebar';
 import MobileHeader from './MobileHeader';
@@ -11,7 +11,7 @@ import RightSidebar from './RightSidebar';
 import PostModal from './PostModal';
 import ProfilePage from './ProfilePage';
 import MessagesPage from './MessagesPage';
-import ChatPage from './ChatPage';
+import SportChatPage from './SportChatPage';
 import NotificationsPage from './NotificationsPage';
 import FollowingPage from './FollowingPage';
 import AdminPage from './AdminPage';
@@ -23,6 +23,7 @@ import { ProfileProvider } from '@/lib/contexts/ProfileContext';
 import { FollowingProvider } from '@/lib/contexts/FollowingContext';
 import { useAuth } from '@/lib/hooks/useAuth';
 import NotificationToastManager from './NotificationToastManager';
+import ErrorBoundary from './ErrorBoundary';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -267,87 +268,105 @@ function AppContent() {
   }
 
   return (
-    <NotificationsProvider>
-      <div className="h-screen flex flex-col overflow-hidden">
-        <MobileHeader 
-          onOpenPost={() => setShowPost(true)} 
-          onMenu={() => {}} 
-          isLoaded={isLoaded} 
-        />
-        <div className="flex-1 flex overflow-hidden">
-          <Sidebar
-            selected={selected}
-            onSelect={setSelected}
-            onOpenPost={() => setShowPost(true)}
-            isLoaded={isLoaded}
+    <ErrorBoundary>
+      <NotificationsProvider>
+        <div className="h-screen flex flex-col overflow-hidden">
+          <MobileHeader 
+            onOpenPost={() => setShowPost(true)} 
+            onMenu={() => {}} 
+            isLoaded={isLoaded} 
+          />
+          <div className="flex-1 flex overflow-hidden">
+            <Sidebar
+              selected={selected}
+              onSelect={setSelected}
+              onOpenPost={() => setShowPost(true)}
+              isLoaded={isLoaded}
+              selectedSport={selectedSport}
+              onSportSelect={handleSportSelect}
+              onShowLandingPage={handleShowLandingPage}
+              onShowAuthModal={handleShowAuthModal}
+            />
+
+            {selected === 'profile' ? (
+              <div className="flex-1 overflow-y-auto">
+                <ErrorBoundary>
+                  <ProfilePage onNavigate={handleProfileNavigation} userId={viewingUserId || undefined} />
+                </ErrorBoundary>
+              </div>
+            ) : selected === 'messages' ? (
+              <div className="flex-1">
+                <ErrorBoundary>
+                  <MessagesPage />
+                </ErrorBoundary>
+              </div>
+            ) : selected === 'chat' ? (
+              <div className="flex-1">
+                <ErrorBoundary>
+                  <SportChatPage />
+                </ErrorBoundary>
+              </div>
+            ) : selected === 'notifications' ? (
+              <div className="flex-1">
+                <ErrorBoundary>
+                  <NotificationsPage />
+                </ErrorBoundary>
+              </div>
+            ) : selected === 'following' ? (
+              <div className="flex-1">
+                <ErrorBoundary>
+                  <FollowingPage onNavigateToProfile={handleNavigateToProfile} />
+                </ErrorBoundary>
+              </div>
+            ) : selected === 'admin' ? (
+              <div className="flex-1">
+                <ErrorBoundary>
+                  <AdminPage />
+                </ErrorBoundary>
+              </div>
+            ) : (
+              <>
+                <ErrorBoundary>
+                  <Feed
+                    posts={filteredPosts}
+                    isLoaded={isLoaded}
+                    query={query}
+                    onQueryChange={setQuery}
+                    selectedSport={selectedSport}
+                    selected={selected}
+                    onLikeChange={handleLikeChange}
+                    onNavigateToProfile={handleNavigateToProfile}
+                  />
+                </ErrorBoundary>
+
+                <ErrorBoundary>
+                  <RightSidebar
+                    posts={posts}
+                    isLoaded={isLoaded}
+                    onNavigateToProfile={handleNavigateToProfile}
+                  />
+                </ErrorBoundary>
+              </>
+            )}
+          </div>
+
+          <PostModal
+            open={showPost}
+            onClose={() => setShowPost(false)}
+            onSubmit={handleSubmitPost}
             selectedSport={selectedSport}
-            onSportSelect={handleSportSelect}
-            onShowLandingPage={handleShowLandingPage}
-            onShowAuthModal={handleShowAuthModal}
           />
 
-          {selected === 'profile' ? (
-            <div className="flex-1 overflow-y-auto">
-              <ProfilePage onNavigate={handleProfileNavigation} userId={viewingUserId || undefined} />
-            </div>
-          ) : selected === 'messages' ? (
-            <div className="flex-1">
-              <MessagesPage />
-            </div>
-          ) : selected === 'chat' ? (
-            <div className="flex-1">
-              <ChatPage />
-            </div>
-          ) : selected === 'notifications' ? (
-            <div className="flex-1">
-              <NotificationsPage />
-            </div>
-          ) : selected === 'following' ? (
-            <div className="flex-1">
-              <FollowingPage onNavigateToProfile={handleNavigateToProfile} />
-            </div>
-          ) : selected === 'admin' ? (
-            <div className="flex-1">
-              <AdminPage />
-            </div>
-          ) : (
-            <>
-              <Feed
-                posts={filteredPosts}
-                isLoaded={isLoaded}
-                query={query}
-                onQueryChange={setQuery}
-                selectedSport={selectedSport}
-                selected={selected}
-                onLikeChange={handleLikeChange}
-                onNavigateToProfile={handleNavigateToProfile}
-              />
+          <AuthModal
+            isOpen={showAuthModal}
+            onClose={handleCloseAuthModal}
+            initialMode={authModalMode}
+          />
 
-              <RightSidebar
-                posts={posts}
-                isLoaded={isLoaded}
-                onNavigateToProfile={handleNavigateToProfile}
-              />
-            </>
-          )}
+          <NotificationToastManager />
         </div>
-
-        <PostModal
-          open={showPost}
-          onClose={() => setShowPost(false)}
-          onSubmit={handleSubmitPost}
-          selectedSport={selectedSport}
-        />
-
-        <AuthModal
-          isOpen={showAuthModal}
-          onClose={handleCloseAuthModal}
-          initialMode={authModalMode}
-        />
-
-        <NotificationToastManager />
-      </div>
-    </NotificationsProvider>
+      </NotificationsProvider>
+    </ErrorBoundary>
   );
 }
 

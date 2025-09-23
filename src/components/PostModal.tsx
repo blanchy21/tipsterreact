@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PlusCircle, X, ChevronDown, Send, Bold, Italic, Underline } from 'lucide-react';
 import { Post } from '@/lib/types';
+import ContentModerationAlert from './ContentModerationAlert';
+import { useContentModeration } from './ContentModerationAlert';
 
 interface PostModalProps {
   open: boolean;
@@ -46,7 +48,10 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
   const [isBold, setIsBold] = useState(false);
   const [isItalic, setIsItalic] = useState(false);
   const [isUnderline, setIsUnderline] = useState(false);
+  const [showModerationAlert, setShowModerationAlert] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  
+  const { isModerating, moderationResult, moderateContent, clearResult } = useContentModeration();
 
   useEffect(() => {
     if (open) {
@@ -84,11 +89,19 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
 
     const tagArray = tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+
+    // Moderate content before submitting
+    const moderationResult = await moderateContent(content, title);
+    
+    if (!moderationResult.isApproved) {
+      setShowModerationAlert(true);
+      return;
+    }
 
     onSubmit({
       sport,
@@ -98,6 +111,25 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
     });
 
     onClose();
+  };
+
+  const handleApproveAnyway = () => {
+    setShowModerationAlert(false);
+    clearResult();
+    
+    const tagArray = tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+    onSubmit({
+      sport,
+      title: title.trim(),
+      content: content.trim(),
+      tags: tagArray
+    });
+    onClose();
+  };
+
+  const handleDismissModeration = () => {
+    setShowModerationAlert(false);
+    clearResult();
   };
 
   if (!open) return null;
@@ -128,6 +160,15 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+          {/* Content Moderation Alert */}
+          {showModerationAlert && moderationResult && (
+            <ContentModerationAlert
+              result={moderationResult}
+              onDismiss={handleDismissModeration}
+              onApprove={handleApproveAnyway}
+            />
+          )}
+
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-200 mb-2">
@@ -253,11 +294,11 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
             </button>
             <button
               type="submit"
-              disabled={!title.trim() || !content.trim()}
+              disabled={!title.trim() || !content.trim() || isModerating}
               className="inline-flex items-center gap-2 px-6 py-2.5 bg-sky-500 hover:bg-sky-600 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors"
             >
               <Send className="w-4 h-4" />
-              Post Discussion
+              {isModerating ? 'Checking content...' : 'Post Discussion'}
             </button>
           </div>
         </form>

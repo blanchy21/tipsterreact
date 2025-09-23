@@ -23,6 +23,7 @@ import {
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { User, Post, Comment, CommentFormData, Notification } from "../types";
 import { normalizeImageUrl } from "../imageUtils";
+import { Badge, UserBadgeData, UserStats } from "../badgeSystem";
 
 // Auth functions
 export const logoutUser = () => {
@@ -712,10 +713,17 @@ export const getUserProfile = async (userId: string): Promise<User | null> => {
 
 export const updateUserProfile = async (userId: string, profileData: Partial<User>): Promise<boolean> => {
   try {
-    await updateDocument('users', userId, {
+    const updateData: any = {
       ...profileData,
       updatedAt: new Date().toISOString()
-    });
+    };
+
+    // Track handle changes for cooldown enforcement
+    if (profileData.handle) {
+      updateData.lastHandleChange = new Date().toISOString();
+    }
+
+    await updateDocument('users', userId, updateData);
     return true;
   } catch (error) {
     console.error('Error updating user profile:', error);
@@ -1135,6 +1143,12 @@ export const getUserStats = async (userId: string): Promise<{
   totalLikes: number;
   totalComments: number;
   engagementRate: number;
+  totalViews: number;
+  followers: number;
+  following: number;
+  streak: number;
+  daysActive: number;
+  memberSince: string;
 }> => {
   if (!db) {
     console.warn("Firebase Firestore not available");
@@ -1142,7 +1156,13 @@ export const getUserStats = async (userId: string): Promise<{
       totalPosts: 0,
       totalLikes: 0,
       totalComments: 0,
-      engagementRate: 0
+      engagementRate: 0,
+      totalViews: 0,
+      followers: 0,
+      following: 0,
+      streak: 0,
+      daysActive: 0,
+      memberSince: new Date().toISOString()
     };
   }
 
@@ -1155,19 +1175,35 @@ export const getUserStats = async (userId: string): Promise<{
     const comments = await getDocuments('comments');
     const userComments = comments.filter((comment: any) => comment.user.id === userId);
     
+    // Get user profile for additional stats
+    const userProfile = await getUserProfile(userId);
+    
     // Calculate totals
     const totalPosts = userPosts.length;
     const totalLikes = userPosts.reduce((sum: number, post: any) => sum + (post.likes || 0), 0);
     const totalComments = userComments.length;
+    const totalViews = userPosts.reduce((sum: number, post: any) => sum + (post.views || 0), 0);
     
     // Calculate engagement rate (simplified: likes per post)
     const engagementRate = totalPosts > 0 ? Math.round((totalLikes / totalPosts) * 100) / 100 : 0;
+    
+    // Calculate days active (simplified: days since first post or member since)
+    const firstPostDate = userPosts.length > 0 
+      ? new Date(Math.min(...userPosts.map((post: any) => new Date(post.createdAt).getTime())))
+      : userProfile?.memberSince ? new Date(userProfile.memberSince) : new Date();
+    const daysActive = Math.floor((Date.now() - firstPostDate.getTime()) / (1000 * 60 * 60 * 24));
     
     return {
       totalPosts,
       totalLikes,
       totalComments,
-      engagementRate
+      engagementRate,
+      totalViews,
+      followers: userProfile?.followersCount || 0,
+      following: userProfile?.followingCount || 0,
+      streak: 0, // TODO: Implement streak calculation
+      daysActive: Math.max(daysActive, 0),
+      memberSince: userProfile?.memberSince || new Date().toISOString()
     };
   } catch (error) {
     console.error('Error getting user stats:', error);
@@ -1175,7 +1211,96 @@ export const getUserStats = async (userId: string): Promise<{
       totalPosts: 0,
       totalLikes: 0,
       totalComments: 0,
-      engagementRate: 0
+      engagementRate: 0,
+      totalViews: 0,
+      followers: 0,
+      following: 0,
+      streak: 0,
+      daysActive: 0,
+      memberSince: new Date().toISOString()
     };
+  }
+};
+
+// Badge System Functions
+export const getUserBadges = async (userId: string): Promise<UserBadgeData | null> => {
+  if (!db) {
+    console.warn("Firebase Firestore not available");
+    return null;
+  }
+
+  try {
+    const badgeRef = doc(db, 'userBadges', userId);
+    const badgeSnap = await getDoc(badgeRef);
+    
+    if (badgeSnap.exists()) {
+      return badgeSnap.data() as UserBadgeData;
+    }
+    return null;
+  } catch (error) {
+    console.error('Error getting user badges:', error);
+    return null;
+  }
+};
+
+export const updateUserBadges = async (userId: string, badges: Badge[]): Promise<boolean> => {
+  if (!db) {
+    console.warn("Firebase Firestore not available");
+    return false;
+  }
+
+  try {
+    const totalPoints = badges.reduce((sum, badge) => {
+      const rarityPoints = {
+        'common': 10,
+        'uncommon': 25,
+        'rare': 50,
+        'epic': 100,
+        'legendary': 250
+      };
+      return sum + (rarityPoints[badge.rarity as keyof typeof rarityPoints] || 10);
+    }, 0);
+
+    const level = Math.floor(totalPoints / 100) + 1;
+
+    const userBadgeData: UserBadgeData = {
+      userId,
+      badges,
+      totalPoints,
+      level,
+      lastUpdated: new Date().toISOString()
+    };
+
+    await setDoc(doc(db, 'userBadges', userId), userBadgeData);
+    return true;
+  } catch (error) {
+    console.error('Error updating user badges:', error);
+    return false;
+  }
+};
+
+export const calculateAndUpdateUserBadges = async (userId: string): Promise<Badge[]> => {
+  if (!db) {
+    console.warn("Firebase Firestore not available");
+    return [];
+  }
+
+  try {
+    // Get user stats
+    const userStats = await getUserStats(userId);
+    
+    // Import BadgeSystem dynamically to avoid circular imports
+    const { BadgeSystem } = await import('../badgeSystem');
+    
+    // Calculate badges
+    const badges = BadgeSystem.calculateUserBadges(userStats, userId);
+    
+    // Update badges in Firebase
+    await updateUserBadges(userId, badges);
+    
+    return badges;
+  } catch (error) {
+    console.error('Error calculating and updating user badges:', error);
+    return [];
   }
 };

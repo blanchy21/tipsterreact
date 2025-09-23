@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { X, Camera, Upload, Save, User, MapPin, Globe, Twitter, Instagram, Facebook, Linkedin, Trash2 } from 'lucide-react';
 import { useProfile } from '@/lib/contexts/ProfileContext';
 import { User as UserType } from '@/lib/types';
+import HandleValidation from './HandleValidation';
+import { useAuth } from '@/lib/hooks/useAuth';
 
 interface ProfileEditModalProps {
   isOpen: boolean;
@@ -13,8 +15,14 @@ interface ProfileEditModalProps {
 
 const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ isOpen, onClose }) => {
   const { profile, updateProfile, uploadAvatar, uploadCoverPhoto, addPhoto, removePhoto, loading } = useProfile();
+  const { user } = useAuth();
   const [formData, setFormData] = useState<Partial<UserType>>({});
   const [activeTab, setActiveTab] = useState<'basic' | 'social' | 'photos' | 'privacy'>('basic');
+  const [handleValidation, setHandleValidation] = useState<{
+    isValid: boolean;
+    canChange: boolean;
+    error?: string;
+  }>({ isValid: false, canChange: false });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverPhotoInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -86,6 +94,14 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ isOpen, onClose }) 
   };
 
   const handleSave = async () => {
+    // Check if handle is being changed and validate it
+    if (formData.handle && formData.handle !== profile?.handle) {
+      if (!handleValidation.isValid || !handleValidation.canChange) {
+        alert(handleValidation.error || 'Handle validation failed');
+        return;
+      }
+    }
+
     const success = await updateProfile(formData);
     if (success) {
       onClose();
@@ -182,6 +198,15 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ isOpen, onClose }) 
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-neutral-400 focus:outline-none focus:border-blue-500"
                     placeholder="@yourhandle"
                   />
+                  {user?.uid && formData.handle && (
+                    <HandleValidation
+                      handle={formData.handle}
+                      userId={user.uid}
+                      onValidationChange={(isValid, canChange, error) => {
+                        setHandleValidation({ isValid, canChange, error });
+                      }}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -443,7 +468,7 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ isOpen, onClose }) 
           </button>
           <button
             onClick={handleSave}
-            disabled={loading}
+            disabled={loading || (!!formData.handle && formData.handle !== profile?.handle && (!handleValidation.isValid || !handleValidation.canChange))}
             className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <Save className="w-4 h-4" />

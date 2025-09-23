@@ -40,7 +40,9 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import { useProfile } from '@/lib/contexts/ProfileContext';
 import { useFollowing } from '@/lib/contexts/FollowingContext';
 import { normalizeImageUrl } from '@/lib/imageUtils';
-import { getUserStats } from '@/lib/firebase/firebaseUtils';
+import { getUserStats, getUserBadges, calculateAndUpdateUserBadges, getPosts } from '@/lib/firebase/firebaseUtils';
+import { Badge, BadgeSystem } from '@/lib/badgeSystem';
+import { BadgeIcon } from './BadgeIcon';
 
 interface ProfileStats {
   totalPosts: number;
@@ -50,15 +52,9 @@ interface ProfileStats {
   totalLikes: number;
   totalComments: number;
   streak: number;
-}
-
-interface Achievement {
-  id: string;
-  title: string;
-  description: string;
-  icon: React.ReactNode;
-  color: string;
-  date: string;
+  totalViews: number;
+  daysActive: number;
+  memberSince: string;
 }
 
 interface RecentPost {
@@ -69,6 +65,7 @@ interface RecentPost {
   likes: number;
   comments: number;
   date: string;
+  createdAt: string;
 }
 
 interface ProfilePageProps {
@@ -88,9 +85,16 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
     following: 0,
     totalLikes: 0,
     totalComments: 0,
-    streak: 0
+    streak: 0,
+    totalViews: 0,
+    daysActive: 0,
+    memberSince: new Date().toISOString()
   });
   const [statsLoading, setStatsLoading] = useState(true);
+  const [userBadges, setUserBadges] = useState<Badge[]>([]);
+  const [badgesLoading, setBadgesLoading] = useState(true);
+  const [recentPosts, setRecentPosts] = useState<RecentPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
   
   // Use real user data or fallback to current user
   const profileUser = profile || (currentUser ? {
@@ -104,20 +108,67 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
     followingCount: 0
   } : null);
 
+  // Load recent posts for the user
+  const loadRecentPosts = async (userId: string) => {
+    setPostsLoading(true);
+    try {
+      const allPosts = await getPosts();
+      const userPosts = allPosts
+        .filter((post: any) => post.user.id === userId)
+        .slice(0, 3) // Get only the 3 most recent posts
+        .map((post: any) => ({
+          id: post.id,
+          sport: post.sport,
+          title: post.title,
+          content: post.content,
+          likes: post.likes || 0,
+          comments: post.comments || 0,
+          createdAt: post.createdAt,
+          date: formatDate(post.createdAt)
+        }));
+      
+      setRecentPosts(userPosts);
+    } catch (error) {
+      console.error('Error loading recent posts:', error);
+      setRecentPosts([]);
+    } finally {
+      setPostsLoading(false);
+    }
+  };
+
+  // Format date for display
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+    
+    if (diffInHours < 1) return 'Just now';
+    if (diffInHours < 24) return `${diffInHours}h ago`;
+    if (diffInHours < 48) return 'Yesterday';
+    if (diffInHours < 168) return `${Math.floor(diffInHours / 24)}d ago`;
+    return date.toLocaleDateString();
+  };
+
   // Load user profile when userId changes
   useEffect(() => {
     if (userId && userId !== currentUser?.uid) {
       loadUserProfile(userId);
+      loadRecentPosts(userId);
+    } else if (currentUser?.uid) {
+      loadRecentPosts(currentUser.uid);
     }
   }, [userId, currentUser?.uid, loadUserProfile]);
 
-  // Load user stats when profileUser changes
+  // Load user stats and badges when profileUser changes
   useEffect(() => {
-    const loadUserStats = async () => {
+    const loadUserData = async () => {
       if (!profileUser?.id) return;
       
       setStatsLoading(true);
+      setBadgesLoading(true);
+      
       try {
+        // Load user stats
         const stats = await getUserStats(profileUser.id);
         setUserStats({
           totalPosts: stats.totalPosts,
@@ -126,16 +177,24 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
           following: following.length,
           totalLikes: stats.totalLikes,
           totalComments: stats.totalComments,
-          streak: 12 // Keep streak as static for now
+          streak: stats.streak,
+          totalViews: stats.totalViews,
+          daysActive: stats.daysActive,
+          memberSince: stats.memberSince
         });
+
+        // Load and calculate badges
+        const badges = await calculateAndUpdateUserBadges(profileUser.id);
+        setUserBadges(badges);
       } catch (error) {
-        console.error('Error loading user stats:', error);
+        console.error('Error loading user data:', error);
       } finally {
         setStatsLoading(false);
+        setBadgesLoading(false);
       }
     };
 
-    loadUserStats();
+    loadUserData();
   }, [profileUser?.id, followers.length, following.length]);
 
   if (!profileUser) {
@@ -149,64 +208,10 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
     );
   }
 
-  // Stats are now loaded dynamically via useEffect
+  // Get upcoming badges for progress display
+  const upcomingBadges = BadgeSystem.getUpcomingBadges(userStats, 3);
+  const badgesByCategory = BadgeSystem.getBadgesByCategory(userBadges);
 
-  const achievements: Achievement[] = [
-    {
-      id: '1',
-      title: 'Sports Analysis Expert',
-      description: 'Premier League Analysis Competition Winner 2024',
-      icon: <Trophy className="w-4 h-4" />,
-      color: 'amber',
-      date: '2024'
-    },
-    {
-      id: '2',
-      title: 'Elite Sports Analyst',
-      description: 'Verified Expert Status - High Engagement Rate',
-      icon: <Award className="w-4 h-4" />,
-      color: 'emerald',
-      date: '2024'
-    },
-    {
-      id: '3',
-      title: 'Community Leader',
-      description: '2,500+ Followers - Top Sports Discussion Contributor',
-      icon: <Users className="w-4 h-4" />,
-      color: 'indigo',
-      date: '2024'
-    }
-  ];
-
-  const recentPosts: RecentPost[] = [
-    {
-      id: '1',
-      sport: 'Football',
-      title: 'Arsenal vs Chelsea Analysis',
-      content: 'Tactical breakdown of the London derby...',
-      likes: 245,
-      comments: 32,
-      date: '2 days ago'
-    },
-    {
-      id: '2',
-      sport: 'Basketball',
-      title: 'Lakers vs Warriors Game Review',
-      content: 'Key moments and player performances...',
-      likes: 189,
-      comments: 28,
-      date: '3 days ago'
-    },
-    {
-      id: '3',
-      sport: 'Tennis',
-      title: 'Djokovic vs Medvedev Preview',
-      content: 'Match analysis and predictions...',
-      likes: 156,
-      comments: 19,
-      date: 'Today'
-    }
-  ];
 
   const getEngagementColor = (likes: number) => {
     if (likes >= 200) return 'text-emerald-400 bg-emerald-500/20 border-emerald-500/30';
@@ -360,15 +365,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
                   </div>
                 </div>
 
-                <div className="flex items-center font-medium mb-3 space-x-2 opacity-0 translate-y-4 blur-sm" style={{animation: 'fadeInSlideUp 0.8s ease-out 1.5s forwards'}}>
-                  <div className="flex items-center space-x-1">
-                    <Star className="w-5 h-5 text-amber-400 fill-amber-400 hover:scale-125 transition-transform duration-300" />
-                    <span className="text-lg">4.9</span>
-                  </div>
-                  <span className="text-neutral-500">•</span>
-                  <span className="text-neutral-400">1,247 reviews</span>
-                </div>
-                <div className="flex items-center text-neutral-400 mb-8 space-x-2 opacity-0 translate-y-4 blur-sm" style={{animation: 'fadeInSlideUp 0.8s ease-out 1.6s forwards'}}>
+                <div className="flex items-center text-neutral-400 mb-8 space-x-2 opacity-0 translate-y-4 blur-sm" style={{animation: 'fadeInSlideUp 0.8s ease-out 1.5s forwards'}}>
                   {profileUser.location && (
                     <>
                       <MapPin className="w-4 h-4" />
@@ -381,7 +378,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
                     <span className="text-xs">Online Now</span>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4 opacity-0 translate-y-4 blur-sm" style={{animation: 'fadeInSlideUp 0.8s ease-out 1.7s forwards'}}>
+                <div className="grid grid-cols-2 gap-4 opacity-0 translate-y-4 blur-sm" style={{animation: 'fadeInSlideUp 0.8s ease-out 1.6s forwards'}}>
                   <button className="flex items-center justify-center gap-2 font-medium border rounded-2xl py-3 px-4 border-white/20 hover:bg-white/10 hover:border-white/30 hover:scale-105 transition-all duration-300 group backdrop-blur-md" aria-label="contact">
                     <Phone className="w-4 h-4 group-hover:scale-110 group-hover:rotate-12 transition-transform duration-300" />
                     Contact
@@ -395,25 +392,96 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
               </div>
             </article>
 
-            {/* ACHIEVEMENTS */}
+            {/* ACHIEVEMENTS & BADGES */}
             <article className="rounded-3xl shadow-xl p-8 bg-white/5 backdrop-blur-3xl border border-white/10 hover:border-white/20 hover:scale-[1.02] transition-all duration-500">
               <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-6 flex items-center gap-2 opacity-0 translate-x-[-20px] blur-sm" style={{animation: 'fadeInSlideRight 0.8s ease-out 1.8s forwards'}}>
                 <div className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></div>
-                Achievements & Awards
+                Achievements & Badges
+                {userBadges.length > 0 && (
+                  <span className="ml-auto text-xs bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded-full">
+                    {userBadges.length}
+                  </span>
+                )}
               </h3>
-              <div className="space-y-4">
-                {achievements.map((achievement, index) => (
-                  <div key={achievement.id} className={`p-4 rounded-2xl bg-gradient-to-r from-${achievement.color}-500/10 to-${achievement.color}-600/10 border border-${achievement.color}-500/20 hover:scale-105 transition-all duration-300 opacity-0 translate-y-4 blur-sm backdrop-blur-md`} style={{animation: `fadeInSlideUp 0.6s ease-out ${1.9 + index * 0.1}s forwards`}}>
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className={`p-2 bg-${achievement.color}-500/20 rounded-xl backdrop-blur-sm`}>
-                        {achievement.icon}
+              
+              {badgesLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="p-4 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 animate-pulse">
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="w-8 h-8 bg-white/10 rounded-xl"></div>
+                        <div className="h-4 bg-white/10 rounded w-32"></div>
                       </div>
-                      <span className={`font-semibold text-${achievement.color}-400`}>{achievement.title}</span>
+                      <div className="h-3 bg-white/10 rounded w-48"></div>
                     </div>
-                    <p className="text-sm text-neutral-300">{achievement.description}</p>
+                  ))}
+                </div>
+              ) : userBadges.length > 0 ? (
+                <div className="space-y-4">
+                  {userBadges.slice(0, 5).map((badge, index) => (
+                    <div key={badge.id} className={`p-4 rounded-2xl ${BadgeSystem.getRarityBackground(badge.rarity)} hover:scale-105 transition-all duration-300 opacity-0 translate-y-4 blur-sm backdrop-blur-md`} style={{animation: `fadeInSlideUp 0.6s ease-out ${1.9 + index * 0.1}s forwards`}}>
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className={`p-2 ${BadgeSystem.getRarityBackground(badge.rarity)} rounded-xl backdrop-blur-sm`}>
+                          <BadgeIcon iconName={badge.iconName} />
+                        </div>
+                        <div className="flex-1">
+                          <span className={`font-semibold ${BadgeSystem.getRarityColor(badge.rarity)}`}>{badge.title}</span>
+                          <div className="text-xs text-neutral-400 capitalize">{badge.rarity}</div>
+                        </div>
+                        {badge.unlockedAt && (
+                          <div className="text-xs text-neutral-500">
+                            {new Date(badge.unlockedAt).toLocaleDateString()}
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-sm text-neutral-300">{badge.description}</p>
+                    </div>
+                  ))}
+                  
+                  {userBadges.length > 5 && (
+                    <div className="text-center pt-2">
+                      <span className="text-xs text-neutral-400">
+                        +{userBadges.length - 5} more badges
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Trophy className="w-12 h-12 text-neutral-600 mx-auto mb-4" />
+                  <p className="text-neutral-400 text-sm">No badges yet</p>
+                  <p className="text-neutral-500 text-xs mt-1">Start posting to earn your first badge!</p>
+                </div>
+              )}
+
+              {/* Upcoming Badges */}
+              {upcomingBadges.length > 0 && (
+                <div className="mt-6 pt-6 border-t border-white/10">
+                  <h4 className="text-xs font-semibold text-neutral-400 mb-3">Next Badges</h4>
+                  <div className="space-y-2">
+                    {upcomingBadges.map((badge, index) => (
+                      <div key={badge.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10">
+                        <div className="p-1.5 bg-white/10 rounded-lg">
+                          <BadgeIcon iconName={badge.iconName} />
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-sm font-medium text-white">{badge.title}</div>
+                          <div className="text-xs text-neutral-400">{badge.description}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-xs text-neutral-400">{badge.progress}%</div>
+                          <div className="w-16 h-1 bg-white/10 rounded-full mt-1">
+                            <div 
+                              className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-300"
+                              style={{ width: `${badge.progress}%` }}
+                            ></div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+              )}
             </article>
 
             {/* RECENT POSTS */}
@@ -423,22 +491,42 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
                 Recent Posts
               </h3>
               <div className="space-y-4">
-                {recentPosts.map((post, index) => (
-                  <div key={post.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 hover:bg-white/10 hover:scale-105 transition-all duration-300 opacity-0 translate-y-4 blur-sm" style={{animation: `fadeInSlideUp 0.6s ease-out ${2.5 + index * 0.1}s forwards`}}>
-                    <div className="flex items-center gap-4">
-                      <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 backdrop-blur-sm">
-                        <Trophy className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <span className="font-medium block">{post.title}</span>
-                        <span className="text-xs text-neutral-400">{post.content} • {post.likes} likes</span>
-                      </div>
+                {postsLoading ? (
+                  // Loading state
+                  <div className="flex items-center justify-center py-8">
+                    <div className="flex items-center gap-3">
+                      <div className="w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+                      <span className="text-neutral-400">Loading recent posts...</span>
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-full backdrop-blur-sm border ${getEngagementColor(post.likes)}`}>
-                      {getEngagementText(post.likes)}
-                    </span>
                   </div>
-                ))}
+                ) : recentPosts.length > 0 ? (
+                  // Show recent posts
+                  recentPosts.map((post, index) => (
+                    <div key={post.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 hover:bg-white/10 hover:scale-105 transition-all duration-300 opacity-0 translate-y-4 blur-sm" style={{animation: `fadeInSlideUp 0.6s ease-out ${2.5 + index * 0.1}s forwards`}}>
+                      <div className="flex items-center gap-4">
+                        <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 backdrop-blur-sm">
+                          <Trophy className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="font-medium block text-white">{post.title}</span>
+                          <span className="text-xs text-neutral-400">{post.content.substring(0, 50)}... • {post.likes} likes • {post.date}</span>
+                        </div>
+                      </div>
+                      <span className={`text-xs px-2 py-1 rounded-full backdrop-blur-sm border ${getEngagementColor(post.likes)}`}>
+                        {getEngagementText(post.likes)}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  // Empty state
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/5 flex items-center justify-center">
+                      <Trophy className="w-8 h-8 text-neutral-400" />
+                    </div>
+                    <h4 className="text-white font-semibold mb-2">No posts yet</h4>
+                    <p className="text-neutral-400 text-sm">This user hasn't shared any posts yet.</p>
+                  </div>
+                )}
               </div>
               <button className="w-full mt-6 border rounded-2xl py-3 font-medium flex items-center justify-center gap-2 border-white/20 hover:bg-white/10 hover:border-white/30 hover:scale-105 transition-all duration-300 group opacity-0 translate-y-4 blur-sm backdrop-blur-md" style={{animation: 'fadeInSlideUp 0.6s ease-out 2.8s forwards'}}>
                 <Calendar className="w-4 h-4" />
@@ -637,20 +725,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, userId }) => {
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-4 p-4 rounded-2xl hover:bg-white/5 transition-all duration-300 group opacity-0 translate-x-8 blur-sm hover:scale-105 backdrop-blur-md" style={{animation: 'fadeInSlideLeft 0.6s ease-out 3.8s forwards'}}>
-                      <div className="p-2 rounded-xl bg-purple-500/20 text-purple-400 group-hover:scale-110 transition-transform duration-300 backdrop-blur-sm">
-                        <Settings className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <button 
-                          onClick={() => onNavigate?.('admin')}
-                          className="font-medium text-white hover:text-purple-400 transition-colors"
-                        >
-                          Admin Panel
-                        </button>
-                        <div className="text-xs text-neutral-400">Populate test data for development</div>
-                      </div>
-                    </div>
                   </>
                 )}
               </div>

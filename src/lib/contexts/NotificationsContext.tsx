@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Notification, NotificationSettings } from "../types";
-import { sampleNotifications } from "../utils";
+// Removed sampleNotifications import - now using dynamic data
 import { useAuth } from "../hooks/useAuth";
 import { 
   getUserNotifications, 
@@ -77,8 +77,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   // Set up real-time listener for notifications when user is authenticated
   useEffect(() => {
     if (!user || !db) {
-      // Fallback to sample data when not authenticated
-      setNotifications(sampleNotifications);
+      // No notifications when not authenticated
+      setNotifications([]);
       return;
     }
 
@@ -119,8 +119,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setNotifications(sortedData);
     }, (error) => {
       console.error('Error listening to notifications:', error);
-      // Fallback to sample data on error
-      setNotifications(sampleNotifications);
+      // No notifications on error
+      setNotifications([]);
     });
 
     return () => unsubscribe();
