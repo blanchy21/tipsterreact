@@ -21,6 +21,8 @@ import { NotificationsProvider } from '@/lib/contexts/NotificationsContext';
 import { AuthProvider } from '@/lib/contexts/AuthContext';
 import { ProfileProvider } from '@/lib/contexts/ProfileContext';
 import { FollowingProvider } from '@/lib/contexts/FollowingContext';
+import { ToastProvider } from './ToastManager';
+import { NotificationProvider } from '@/lib/contexts/NotificationContext';
 import { useAuth } from '@/lib/hooks/useAuth';
 import NotificationToastManager from './NotificationToastManager';
 import ErrorBoundary from './ErrorBoundary';
@@ -118,7 +120,9 @@ function AppContent() {
   }, [posts, selected, selectedSport, query]);
 
   const handleSubmitPost = async (postData: Omit<Post, 'id' | 'user' | 'createdAt' | 'likes' | 'comments' | 'views' | 'likedBy'>) => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
 
     try {
       const newPostData = {
@@ -139,7 +143,9 @@ function AppContent() {
   };
 
   const handleLikeChange = async (postId: string, newLikes: number, newLikedBy: string[]) => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
 
     try {
       const isLiked = newLikedBy.includes(user.uid);
@@ -199,17 +205,33 @@ function AppContent() {
     setShowLandingPage(true);
   };
 
-  // Show loading state while checking authentication
+  // Show loading state while checking authentication (with timeout)
   if (loading) {
+    
+    // Add timeout to prevent infinite loading
+    setTimeout(() => {
+      if (loading) {
+        // Authentication loading timeout - proceeding anyway
+      }
+    }, 3000);
+    
     return (
       <div className="h-screen flex items-center justify-center bg-[#0A0A14]">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-white/70">Loading...</p>
+          <p className="text-white/50 text-sm mt-2">If this takes too long, try refreshing the page</p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="mt-4 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-sm"
+          >
+            Force Reload
+          </button>
         </div>
       </div>
     );
   }
+
 
   // Show landing page for new users or when explicitly requested
   if (showLandingPage) {
@@ -226,7 +248,7 @@ function AppContent() {
   }
 
   // Require authentication for the main app
-  if (!user) {
+  if (!user && selected !== 'home') {
     return (
       <>
         <div className="h-screen flex items-center justify-center bg-[#0A0A14]">
@@ -269,8 +291,9 @@ function AppContent() {
 
   return (
     <ErrorBoundary>
-      <NotificationsProvider>
-        <div className="h-screen flex flex-col overflow-hidden">
+      <ToastProvider>
+        <NotificationsProvider>
+          <div className="h-screen flex flex-col overflow-hidden">
           <MobileHeader 
             onOpenPost={() => setShowPost(true)} 
             onMenu={() => {}} 
@@ -364,8 +387,9 @@ function AppContent() {
           />
 
           <NotificationToastManager />
-        </div>
-      </NotificationsProvider>
+          </div>
+        </NotificationsProvider>
+      </ToastProvider>
     </ErrorBoundary>
   );
 }
@@ -375,7 +399,9 @@ export default function App() {
     <AuthProvider>
       <ProfileProvider>
         <FollowingProvider>
-          <AppContent />
+          <NotificationProvider>
+            <AppContent />
+          </NotificationProvider>
         </FollowingProvider>
       </ProfileProvider>
     </AuthProvider>

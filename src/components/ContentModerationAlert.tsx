@@ -124,8 +124,8 @@ export function useContentModeration() {
     setIsModerating(true);
     try {
       // Import the moderation function dynamically to avoid SSR issues
-      const { contentModerator } = await import('@/lib/contentModeration');
-      const result = contentModerator.moderateText(content, title);
+      const { moderateContent: moderateContentFn } = await import('@/lib/contentModeration');
+      const result = moderateContentFn(content);
       setModerationResult(result);
       return result;
     } catch (error) {

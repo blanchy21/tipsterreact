@@ -156,6 +156,7 @@ export interface SportChatMessage {
   userId?: string;
   userName?: string;
   userAvatar?: string;
+  reactions?: { [emoji: string]: string[] }; // emoji -> array of user IDs
 }
 
 export interface SportChatRoom {

@@ -11,38 +11,54 @@ interface Props {
 
 interface State {
   hasError: boolean;
-  error?: Error;
-  errorInfo?: ErrorInfo;
+  error: Error | null;
+  errorInfo: ErrorInfo | null;
 }
 
-export default class ErrorBoundary extends Component<Props, State> {
+class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = {
+      hasError: false,
+      error: null,
+      errorInfo: null
+    };
   }
 
   static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+    return {
+      hasError: true,
+      error,
+      errorInfo: null
+    };
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
-    this.setState({ error, errorInfo });
-    
-    // Call the onError callback if provided
+    this.setState({
+      error,
+      errorInfo
+    });
+
+    // Log error to console in development
+    if (process.env.NODE_ENV === 'development') {
+      console.error('ErrorBoundary caught an error:', error, errorInfo);
+    }
+
+    // Call custom error handler if provided
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
     }
 
-    // Log to external service in production
-    if (process.env.NODE_ENV === 'production') {
-      // TODO: Add error reporting service (e.g., Sentry, LogRocket)
-      console.error('Production error:', { error, errorInfo });
-    }
+    // In production, you might want to send this to an error reporting service
+    // Example: Sentry.captureException(error, { extra: errorInfo });
   }
 
   handleRetry = () => {
-    this.setState({ hasError: false, error: undefined, errorInfo: undefined });
+    this.setState({
+      hasError: false,
+      error: null,
+      errorInfo: null
+    });
   };
 
   handleGoHome = () => {
@@ -51,47 +67,50 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      // Custom fallback UI
       if (this.props.fallback) {
         return this.props.fallback;
       }
 
+      // Default error UI
       return (
         <div className="min-h-screen bg-[#0A0A14] flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white/[0.03] rounded-2xl border border-white/10 p-8 text-center">
-            <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-              <AlertTriangle className="w-8 h-8 text-red-400" />
+          <div className="max-w-md w-full text-center">
+            <div className="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+              <AlertTriangle className="w-10 h-10 text-red-400" />
             </div>
             
             <h1 className="text-2xl font-bold text-white mb-4">
               Oops! Something went wrong
             </h1>
             
-            <p className="text-white/70 mb-6 leading-relaxed">
-              We encountered an unexpected error. Don't worry, this has been logged and we'll look into it.
+            <p className="text-slate-400 mb-6">
+              We encountered an unexpected error. This has been reported and we're working to fix it.
             </p>
 
             {process.env.NODE_ENV === 'development' && this.state.error && (
-              <details className="mb-6 text-left">
-                <summary className="text-red-400 cursor-pointer hover:text-red-300 mb-2">
-                  Error Details (Development)
-                </summary>
-                <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 text-sm">
-                  <pre className="text-red-300 whitespace-pre-wrap break-words">
-                    {this.state.error.toString()}
-                  </pre>
-                  {this.state.errorInfo && (
-                    <pre className="text-red-400 whitespace-pre-wrap break-words mt-2">
+              <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 mb-6 text-left">
+                <h3 className="text-red-400 font-semibold mb-2">Error Details:</h3>
+                <pre className="text-xs text-red-300 whitespace-pre-wrap overflow-auto max-h-32">
+                  {this.state.error.toString()}
+                </pre>
+                {this.state.errorInfo && (
+                  <details className="mt-2">
+                    <summary className="text-red-400 text-xs cursor-pointer">
+                      Component Stack
+                    </summary>
+                    <pre className="text-xs text-red-300 whitespace-pre-wrap overflow-auto max-h-32 mt-1">
                       {this.state.errorInfo.componentStack}
                     </pre>
-                  )}
-                </div>
-              </details>
+                  </details>
+                )}
+              </div>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex gap-3 justify-center">
               <button
                 onClick={this.handleRetry}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-medium rounded-lg transition-colors"
+                className="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-violet-500 hover:to-fuchsia-500 transition-all duration-200"
               >
                 <RefreshCw className="w-4 h-4" />
                 Try Again
@@ -99,16 +118,16 @@ export default class ErrorBoundary extends Component<Props, State> {
               
               <button
                 onClick={this.handleGoHome}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 border border-white/20 bg-white/5 hover:bg-white/10 text-white font-medium rounded-lg transition-colors"
+                className="flex items-center gap-2 border border-white/20 bg-white/5 text-white py-2 px-4 rounded-lg font-semibold hover:bg-white/10 transition-all duration-200"
               >
                 <Home className="w-4 h-4" />
                 Go Home
               </button>
             </div>
 
-            <p className="text-white/50 text-sm mt-6">
+            <div className="mt-6 text-xs text-slate-500">
               If this problem persists, please contact support.
-            </p>
+            </div>
           </div>
         </div>
       );
@@ -118,15 +137,4 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-// Hook version for functional components
-export function useErrorHandler() {
-  return (error: Error, errorInfo?: ErrorInfo) => {
-    console.error('Error caught by useErrorHandler:', error, errorInfo);
-    
-    // In production, you might want to send this to an error reporting service
-    if (process.env.NODE_ENV === 'production') {
-      // TODO: Add error reporting service
-      console.error('Production error:', { error, errorInfo });
-    }
-  };
-}
+export default ErrorBoundary;

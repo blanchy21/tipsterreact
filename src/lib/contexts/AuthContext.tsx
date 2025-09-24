@@ -39,6 +39,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    console.log('AuthContext: Starting auth state listener...');
+    console.log('AuthContext: auth object:', auth);
+    
     // Check if Firebase auth is available
     if (!auth) {
       console.warn("Firebase auth not available. Running in demo mode.");
@@ -46,12 +49,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    console.log('AuthContext: Setting up auth state listener...');
+    let listenerCalled = false;
+    
     const unsubscribe = auth.onAuthStateChanged((user: User | null) => {
+      console.log('AuthContext: Auth state changed, user:', !!user, 'listenerCalled:', listenerCalled);
+      listenerCalled = true;
       setUser(user);
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    // Add timeout to prevent infinite loading
+    const timeout = setTimeout(() => {
+      console.log('AuthContext: Authentication timeout, listenerCalled:', listenerCalled);
+      if (!listenerCalled) {
+        console.warn('AuthContext: Auth state listener never fired, forcing loading to false');
+      }
+      setLoading(false);
+    }, 3000);
+
+    return () => {
+      console.log('AuthContext: Cleaning up auth listener and timeout');
+      unsubscribe();
+      clearTimeout(timeout);
+    };
   }, []);
 
   const signInWithGoogle = async () => {

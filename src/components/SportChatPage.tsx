@@ -3,132 +3,29 @@
 import { useState, useEffect } from 'react';
 import { MessageCircle, Users, Clock, ChevronRight } from 'lucide-react';
 import { SportChatRoom, SportChatMessage, SportType } from '@/lib/types';
-import SportChatWindow from './SportChatWindow';
-
-const sportChatRooms: SportChatRoom[] = [
-  {
-    id: 'general',
-    sport: 'general',
-    name: 'General Sports Chat',
-    description: 'Discuss all sports and general topics',
-    icon: '🏆',
-    messages: [],
-    participantCount: 1247,
-    isActive: true
-  },
-  {
-    id: 'football',
-    sport: 'football',
-    name: 'Football Chat',
-    description: 'Premier League, Champions League, and more',
-    icon: '⚽',
-    messages: [],
-    participantCount: 892,
-    isActive: true
-  },
-  {
-    id: 'horse-racing',
-    sport: 'horse-racing',
-    name: 'Horse Racing Chat',
-    description: 'Racing tips, form analysis, and betting insights',
-    icon: '🐎',
-    messages: [],
-    participantCount: 456,
-    isActive: true
-  },
-  {
-    id: 'golf',
-    sport: 'golf',
-    name: 'Golf Chat',
-    description: 'Tournaments, course analysis, and equipment',
-    icon: '⛳',
-    messages: [],
-    participantCount: 234,
-    isActive: true
-  }
-];
-
-// Sample messages for each sport
-const sampleMessages: Record<SportType, SportChatMessage[]> = {
-  general: [
-    {
-      id: '1',
-      content: "Welcome to the General Sports Chat! 🏆\n\nThis is where we discuss all sports, share insights, and connect with fellow sports enthusiasts. Feel free to ask about any sport or share your thoughts!",
-      sender: 'ai',
-      timestamp: new Date().toISOString(),
-      type: 'text',
-      sport: 'general'
-    }
-  ],
-  football: [
-    {
-      id: '1',
-      content: "Welcome to Football Chat! ⚽\n\nDiscuss Premier League, Champions League, transfers, tactics, and everything football-related. Share your predictions and analysis!",
-      sender: 'ai',
-      timestamp: new Date().toISOString(),
-      type: 'text',
-      sport: 'football'
-    },
-    {
-      id: '2',
-      content: "Arsenal's form has been incredible this season! What do you think about their chances in the Champions League?",
-      sender: 'user',
-      timestamp: new Date(Date.now() - 300000).toISOString(),
-      type: 'text',
-      sport: 'football',
-      userId: 'user1',
-      userName: 'FootballFan',
-      userAvatar: '/default-avatar.png'
-    }
-  ],
-  'horse-racing': [
-    {
-      id: '1',
-      content: "Welcome to Horse Racing Chat! 🐎\n\nShare your racing tips, form analysis, and betting insights. Discuss upcoming races, jockeys, and track conditions!",
-      sender: 'ai',
-      timestamp: new Date().toISOString(),
-      type: 'text',
-      sport: 'horse-racing'
-    },
-    {
-      id: '2',
-      content: "Cheltenham Festival is coming up! Any early tips for the Gold Cup?",
-      sender: 'user',
-      timestamp: new Date(Date.now() - 600000).toISOString(),
-      type: 'text',
-      sport: 'horse-racing',
-      userId: 'user2',
-      userName: 'RacingExpert',
-      userAvatar: '/default-avatar.png'
-    }
-  ],
-  golf: [
-    {
-      id: '1',
-      content: "Welcome to Golf Chat! ⛳\n\nDiscuss tournaments, course analysis, equipment, and share your golfing experiences. From PGA Tour to local courses!",
-      sender: 'ai',
-      timestamp: new Date().toISOString(),
-      type: 'text',
-      sport: 'golf'
-    },
-    {
-      id: '2',
-      content: "The Masters is just around the corner! Who's your pick for the green jacket this year?",
-      sender: 'user',
-      timestamp: new Date(Date.now() - 900000).toISOString(),
-      type: 'text',
-      sport: 'golf',
-      userId: 'user3',
-      userName: 'GolfPro',
-      userAvatar: '/default-avatar.png'
-    }
-  ]
-};
+import SportChatWindow from '@/components/SportChatWindow';
+import { 
+  getChatRooms, 
+  subscribeToChatRooms, 
+  subscribeToMessages, 
+  sendMessage as sendRealtimeMessage,
+  updateParticipantCount,
+  initializeDefaultChatRooms,
+  RealtimeMessage,
+  RealtimeChatRoom
+} from '@/lib/firebase/realtimeDatabase';
+import { useAuth } from '@/lib/hooks/useAuth';
+import { useToastHelpers } from './ToastManager';
+import LoadingSpinner from './LoadingSpinner';
 
 export default function SportChatPage() {
+  const { user } = useAuth();
+  const { success, error: showError, info } = useToastHelpers();
   const [selectedSport, setSelectedSport] = useState<SportType>('general');
-  const [chatRooms, setChatRooms] = useState<SportChatRoom[]>(sportChatRooms);
+  const [chatRooms, setChatRooms] = useState<SportChatRoom[]>([]);
   const [isMobile, setIsMobile] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -140,40 +37,158 @@ export default function SportChatPage() {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
+  // Initialize chat rooms and set up real-time listeners
   useEffect(() => {
-    // Initialize sample messages for each chat room
-    setChatRooms(prev => prev.map(room => ({
-      ...room,
-      messages: sampleMessages[room.sport as SportType] || [],
-      lastMessage: sampleMessages[room.sport as SportType]?.[sampleMessages[room.sport as SportType].length - 1]
-    })));
-  }, []);
+    let unsubscribeRooms: (() => void) | null = null;
 
-  const handleSendMessage = (content: string) => {
-    const newMessage: SportChatMessage = {
-      id: Date.now().toString(),
-      content,
-      sender: 'user',
-      timestamp: new Date().toISOString(),
-      type: 'text',
-      sport: selectedSport,
-      userId: 'current-user',
-      userName: 'You',
-      userAvatar: '/default-avatar.png'
+    const initializeChat = async () => {
+      try {
+        console.log('SportChatPage: Starting chat initialization...');
+        setLoading(true);
+        setError(null);
+
+        // Add timeout to prevent hanging
+        const timeoutPromise = new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('Chat initialization timeout')), 30000);
+        });
+
+        // Initialize default chat rooms if they don't exist
+        console.log('SportChatPage: Initializing default chat rooms...');
+        await Promise.race([initializeDefaultChatRooms(), timeoutPromise]);
+        console.log('SportChatPage: Default chat rooms initialized');
+
+        // Set up real-time listener for chat rooms
+        console.log('SportChatPage: Setting up chat rooms listener...');
+        unsubscribeRooms = subscribeToChatRooms((rooms: RealtimeChatRoom[]) => {
+          console.log('SportChatPage: Received chat rooms:', rooms);
+          const convertedRooms: SportChatRoom[] = rooms.map(room => ({
+            id: room.id,
+            sport: room.sport as SportType,
+            name: room.name,
+            description: room.description,
+            icon: room.icon,
+            messages: [], // Messages will be loaded separately
+            participantCount: room.participantCount,
+            isActive: room.isActive,
+            lastMessage: room.lastMessage ? {
+              id: room.lastMessage.id,
+              content: room.lastMessage.content,
+              sender: room.lastMessage.sender,
+              timestamp: new Date(room.lastMessage.timestamp).toISOString(),
+              type: room.lastMessage.type,
+              sport: room.lastMessage.sport,
+              userId: room.lastMessage.userId,
+              userName: room.lastMessage.userName,
+              userAvatar: room.lastMessage.userAvatar
+            } : undefined
+          }));
+          
+          console.log('SportChatPage: Converted rooms:', convertedRooms);
+          setChatRooms(convertedRooms);
+          setLoading(false);
+          success('Chat loaded successfully', 'Welcome to Sports Chat!');
+        });
+      } catch (err) {
+        console.error('SportChatPage: Error initializing chat:', err);
+        const errorMessage = 'Failed to load chat rooms. Please try again.';
+        setError(errorMessage);
+        setLoading(false);
+        showError('Connection Error', errorMessage);
+      }
     };
 
-    setChatRooms(prev => prev.map(room => 
-      room.sport === selectedSport 
-        ? { 
-            ...room, 
-            messages: [...room.messages, newMessage],
-            lastMessage: newMessage
-          }
-        : room
-    ));
+    initializeChat();
+
+    return () => {
+      if (unsubscribeRooms) {
+        unsubscribeRooms();
+      }
+    };
+  }, []);
+
+  const handleSendMessage = async (content: string) => {
+    if (!user) {
+      showError('Authentication Required', 'You must be logged in to send messages');
+      return;
+    }
+
+    try {
+      const selectedRoom = chatRooms.find(room => room.sport === selectedSport);
+      if (!selectedRoom) {
+        showError('Room Not Found', 'Selected room not found');
+        return;
+      }
+
+      const messageData: Omit<RealtimeMessage, 'id' | 'timestamp'> = {
+        content,
+        sender: 'user',
+        type: 'text',
+        sport: selectedSport,
+        userId: user.uid,
+        userName: user.displayName || 'Anonymous',
+        userAvatar: user.photoURL || '/default-avatar.png'
+      };
+
+      await sendRealtimeMessage(selectedRoom.id, messageData);
+      info('Message sent', 'Your message has been delivered');
+    } catch (err) {
+      console.error('Error sending message:', err);
+      showError('Send Failed', 'Failed to send message. Please try again.');
+    }
   };
 
   const selectedRoom = chatRooms.find(room => room.sport === selectedSport);
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="flex h-screen bg-[#0A0A14] items-center justify-center">
+        <LoadingSpinner size="lg" text="Loading chat rooms..." />
+      </div>
+    );
+  }
+
+  // Show fallback if no chat rooms are loaded after timeout
+  if (chatRooms.length === 0 && !loading && !error) {
+    return (
+      <div className="flex h-screen bg-[#0A0A14] items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-8">
+          <div className="w-16 h-16 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-full flex items-center justify-center mx-auto mb-6">
+            <span className="text-white font-bold text-2xl">💬</span>
+          </div>
+          <h1 className="text-2xl font-bold text-white mb-4">Chat Loading</h1>
+          <p className="text-white/70 mb-6">Setting up your chat experience...</p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="px-6 py-3 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="flex h-screen bg-[#0A0A14] items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-8">
+          <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+            <MessageCircle className="w-8 h-8 text-red-400" />
+          </div>
+          <h3 className="text-xl font-semibold text-white mb-2">Error Loading Chat</h3>
+          <p className="text-slate-400 mb-6">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white py-2 px-6 rounded-lg font-semibold hover:from-violet-500 hover:to-fuchsia-500 transition-all duration-200"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-[#0A0A14]">

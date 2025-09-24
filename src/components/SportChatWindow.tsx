@@ -1,8 +1,26 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, ArrowLeft, Users, Phone, Video, MoreVertical, Smile, Paperclip } from 'lucide-react';
+import { Send, Bot, User, ArrowLeft, Users, Phone, Video, MoreVertical, Smile, Paperclip, Flag, Bell, Search } from 'lucide-react';
 import { SportChatRoom, SportChatMessage, SportType } from '@/lib/types';
+import { 
+  subscribeToMessages, 
+  sendMessage as sendRealtimeMessage, 
+  RealtimeMessage,
+  joinChatRoom,
+  leaveChatRoom,
+  updateUserPresence,
+  loadMoreMessages as loadMoreMessagesFromDB
+} from '@/lib/firebase/realtimeDatabase';
+import { useAuth } from '@/lib/hooks/useAuth';
+import MessageReactions from './MessageReactions';
+import UserPresence from './UserPresence';
+import MessageReportModal from './MessageReportModal';
+import FileUpload from './FileUpload';
+import NotificationSettings from './NotificationSettings';
+import MessageSearch from './MessageSearch';
+import { moderateContent } from '@/lib/contentModeration';
+import { useNotifications } from '@/lib/contexts/NotificationContext';
 
 interface SportChatWindowProps {
   room: SportChatRoom;
@@ -52,53 +70,236 @@ const generateAIResponse = (userMessage: string, sport: SportType): string => {
 };
 
 export default function SportChatWindow({ room, onSendMessage, onBack, isMobile }: SportChatWindowProps) {
+  const { user } = useAuth();
+  const { showChatNotification } = useNotifications();
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [messages, setMessages] = useState<SportChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(true);
+  const [reportModal, setReportModal] = useState<{
+    isOpen: boolean;
+    messageId: string;
+    messageContent: string;
+  }>({
+    isOpen: false,
+    messageId: '',
+    messageContent: ''
+  });
+  const [fileUploadOpen, setFileUploadOpen] = useState(false);
+  const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Set up real-time message listener and presence management
   useEffect(() => {
-    scrollToBottom();
-  }, [room.messages]);
+    let unsubscribe: (() => void) | null = null;
 
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim()) return;
+    const setupMessageListener = async () => {
+      try {
+        setLoading(true);
+        setError(null);
 
-    const userMessage: SportChatMessage = {
-      id: Date.now().toString(),
-      content: inputMessage,
-      sender: 'user',
-      timestamp: new Date().toISOString(),
-      type: 'text',
-      sport: room.sport,
-      userId: 'current-user',
-      userName: 'You',
-      userAvatar: '/default-avatar.png'
+        // Check if Firebase is available
+        const { realtimeDb } = await import('@/lib/firebase/firebase');
+        if (!realtimeDb) {
+          throw new Error('Firebase Realtime Database is not available. Please check your Firebase configuration.');
+        }
+
+        // Join the chat room
+        if (user) {
+          await joinChatRoom(room.id, user.uid, user.displayName || 'Anonymous');
+        }
+
+        unsubscribe = subscribeToMessages(room.id, (realtimeMessages: RealtimeMessage[]) => {
+          const convertedMessages: SportChatMessage[] = realtimeMessages.map(msg => ({
+            id: msg.id,
+            content: msg.content,
+            sender: msg.sender,
+            timestamp: new Date(msg.timestamp).toISOString(),
+            type: msg.type,
+            sport: msg.sport,
+            userId: msg.userId,
+            userName: msg.userName,
+            userAvatar: msg.userAvatar,
+            reactions: msg.reactions
+          }));
+          
+          // Check for new messages and show notifications
+          if (convertedMessages.length > messages.length) {
+            const newMessages = convertedMessages.slice(messages.length);
+            newMessages.forEach(message => {
+              // Only show notifications for messages from other users
+              if (message.sender === 'user' && message.userId !== user?.uid) {
+                showChatNotification(
+                  message.userName || 'Anonymous',
+                  message.content,
+                  room.name,
+                  room.id,
+                  message.id
+                );
+              }
+            });
+          }
+          
+          setMessages(convertedMessages);
+          setLoading(false);
+        });
+
+        // Update presence every 30 seconds
+        const presenceInterval = setInterval(() => {
+          if (user) {
+            updateUserPresence(room.id, user.uid);
+          }
+        }, 30000);
+
+        return () => {
+          clearInterval(presenceInterval);
+        };
+      } catch (err) {
+        console.error('Error setting up message listener:', err);
+        const errorMessage = err instanceof Error ? err.message : 'Failed to load messages';
+        setError(errorMessage);
+        setLoading(false);
+      }
     };
 
-    onSendMessage(inputMessage);
-    setInputMessage('');
-    setIsTyping(true);
+    setupMessageListener();
 
-    // Generate AI response
-    setTimeout(() => {
-      const aiResponse: SportChatMessage = {
-        id: (Date.now() + 1).toString(),
-        content: generateAIResponse(inputMessage, room.sport as SportType),
-        sender: 'ai',
-        timestamp: new Date().toISOString(),
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+      // Leave the chat room when component unmounts
+      if (user) {
+        leaveChatRoom(room.id, user.uid);
+      }
+    };
+  }, [room.id, user]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const loadMoreMessages = async () => {
+    if (loadingMore || !hasMoreMessages || messages.length === 0) return;
+
+    try {
+      setLoadingMore(true);
+      const oldestMessage = messages[0];
+      const oldestTimestamp = new Date(oldestMessage.timestamp).getTime();
+      
+      const moreMessages = await loadMoreMessagesFromDB(room.id, oldestTimestamp, 20);
+      
+      if (moreMessages.length === 0) {
+        setHasMoreMessages(false);
+      } else {
+        const convertedMessages: SportChatMessage[] = moreMessages.map(msg => ({
+          id: msg.id,
+          content: msg.content,
+          sender: msg.sender,
+          timestamp: new Date(msg.timestamp).toISOString(),
+          type: msg.type,
+          sport: msg.sport,
+          userId: msg.userId,
+          userName: msg.userName,
+          userAvatar: msg.userAvatar,
+          reactions: msg.reactions
+        }));
+        
+        setMessages(prev => [...convertedMessages, ...prev]);
+      }
+    } catch (err) {
+      console.error('Error loading more messages:', err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!inputMessage.trim() || !user) return;
+
+    // Content moderation
+    const moderationResult = moderateContent(inputMessage);
+    
+    if (!moderationResult.isApproved) {
+      setError(`Message blocked: ${moderationResult.reason}`);
+      return;
+    }
+
+    try {
+      const messageData: Omit<RealtimeMessage, 'id' | 'timestamp'> = {
+        content: inputMessage,
+        sender: 'user',
         type: 'text',
-        sport: room.sport
+        sport: room.sport,
+        userId: user.uid,
+        userName: user.displayName || 'Anonymous',
+        userAvatar: user.photoURL || '/default-avatar.png'
       };
 
-      // This would normally be handled by the parent component
-      // For now, we'll simulate it
-      setIsTyping(false);
-    }, 1500);
+      await sendRealtimeMessage(room.id, messageData);
+      setInputMessage('');
+      setIsTyping(true);
+
+      // Generate AI response after a short delay
+      setTimeout(async () => {
+        try {
+          const aiResponseData: Omit<RealtimeMessage, 'id' | 'timestamp'> = {
+            content: generateAIResponse(inputMessage, room.sport as SportType),
+            sender: 'ai',
+            type: 'text',
+            sport: room.sport
+          };
+
+          await sendRealtimeMessage(room.id, aiResponseData);
+          setIsTyping(false);
+        } catch (err) {
+          console.error('Error sending AI response:', err);
+          setIsTyping(false);
+        }
+      }, 1500);
+    } catch (err) {
+      console.error('Error sending message:', err);
+      setError('Failed to send message');
+    }
+  };
+
+  const handleFileUpload = async (file: File) => {
+    if (!user) return;
+
+    try {
+      // For now, we'll convert the file to a data URL and send as text
+      // In a real app, you'd upload to Firebase Storage first
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const dataUrl = e.target?.result as string;
+        
+        const messageData: Omit<RealtimeMessage, 'id' | 'timestamp'> = {
+          content: `📎 ${file.name}`,
+          sender: 'user',
+          type: file.type.startsWith('image/') ? 'image' : 'file',
+          sport: room.sport,
+          userId: user.uid,
+          userName: user.displayName || 'Anonymous',
+          userAvatar: user.photoURL || '/default-avatar.png'
+        };
+
+        await sendRealtimeMessage(room.id, messageData);
+      };
+      reader.readAsDataURL(file);
+    } catch (err) {
+      console.error('Error uploading file:', err);
+      setError('Failed to upload file');
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -144,14 +345,25 @@ export default function SportChatWindow({ room, onSendMessage, onBack, isMobile 
           
           <div>
             <h1 className="text-lg font-semibold text-white">{room.name}</h1>
-            <div className="flex items-center gap-2 text-sm text-slate-400">
-              <Users className="w-4 h-4" />
-              <span>{room.participantCount} online</span>
-            </div>
+            <UserPresence roomId={room.id} />
           </div>
         </div>
         
         <div className="flex items-center gap-2">
+          <button 
+            onClick={() => setSearchOpen(true)}
+            className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+            title="Search messages"
+          >
+            <Search className="w-5 h-5 text-slate-400" />
+          </button>
+          <button 
+            onClick={() => setNotificationSettingsOpen(true)}
+            className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+            title="Notification settings"
+          >
+            <Bell className="w-5 h-5 text-slate-400" />
+          </button>
           <button className="p-2 rounded-lg hover:bg-white/10 transition-colors">
             <Phone className="w-5 h-5 text-slate-400" />
           </button>
@@ -225,8 +437,56 @@ export default function SportChatWindow({ room, onSendMessage, onBack, isMobile 
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin">
-        {room.messages.map((message) => (
+      <div 
+        ref={messagesContainerRef}
+        className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin"
+      >
+        {/* Load More Messages Button */}
+        {hasMoreMessages && (
+          <div className="flex justify-center py-4">
+            <button
+              onClick={loadMoreMessages}
+              disabled={loadingMore}
+              className="px-4 py-2 bg-white/10 hover:bg-white/20 text-slate-300 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loadingMore ? (
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
+                  Loading...
+                </div>
+              ) : (
+                'Load More Messages'
+              )}
+            </button>
+          </div>
+        )}
+        {loading && (
+          <div className="flex items-center justify-center py-8">
+            <div className="flex items-center gap-3">
+              <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+              <span className="text-slate-400">Loading messages...</span>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="flex items-center justify-center py-8">
+            <div className="text-center">
+              <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Bot className="w-6 h-6 text-red-400" />
+              </div>
+              <p className="text-red-400 mb-2">Failed to load messages</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="text-sm text-slate-400 hover:text-white transition-colors"
+              >
+                Try again
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!loading && !error && messages.map((message) => (
           <div
             key={message.id}
             className={`flex gap-3 ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -269,11 +529,40 @@ export default function SportChatWindow({ room, onSendMessage, onBack, isMobile 
                   return <div key={index} className="mb-2">{line}</div>;
                 })}
               </div>
-              <p className={`text-xs mt-2 ${
-                message.sender === 'user' ? 'text-violet-100' : 'text-slate-400'
-              }`}>
-                {formatTime(message.timestamp)}
-              </p>
+              <div className="flex items-center justify-between mt-2">
+                <p className={`text-xs ${
+                  message.sender === 'user' ? 'text-violet-100' : 'text-slate-400'
+                }`}>
+                  {formatTime(message.timestamp)}
+                </p>
+                
+                <div className="flex items-center gap-2">
+                  {/* Message Reactions */}
+                  <MessageReactions
+                    roomId={room.id}
+                    messageId={message.id}
+                    reactions={message.reactions}
+                  />
+                  
+                  {/* Report Button */}
+                  {message.sender === 'user' && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setReportModal({
+                          isOpen: true,
+                          messageId: message.id,
+                          messageContent: message.content
+                        });
+                      }}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-500/20 text-slate-400 hover:text-red-400"
+                      title="Report message"
+                    >
+                      <Flag className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
             {message.sender === 'user' && !message.userAvatar && (
@@ -305,7 +594,11 @@ export default function SportChatWindow({ room, onSendMessage, onBack, isMobile 
       {/* Input */}
       <div className="p-4 border-t border-white/10 bg-black/20 backdrop-blur-sm">
         <div className="flex items-end gap-3">
-          <button className="p-2 rounded-lg hover:bg-white/10 transition-colors flex-shrink-0">
+          <button 
+            onClick={() => setFileUploadOpen(true)}
+            className="p-2 rounded-lg hover:bg-white/10 transition-colors flex-shrink-0"
+            title="Upload file"
+          >
             <Paperclip className="w-5 h-5 text-slate-400" />
           </button>
           
@@ -337,6 +630,39 @@ export default function SportChatWindow({ room, onSendMessage, onBack, isMobile 
           Press Enter to send, Shift+Enter for new line
         </div>
       </div>
+
+      {/* Report Modal */}
+      <MessageReportModal
+        isOpen={reportModal.isOpen}
+        onClose={() => setReportModal({ isOpen: false, messageId: '', messageContent: '' })}
+        messageId={reportModal.messageId}
+        roomId={room.id}
+        messageContent={reportModal.messageContent}
+      />
+
+      {/* File Upload Modal */}
+      <FileUpload
+        isOpen={fileUploadOpen}
+        onClose={() => setFileUploadOpen(false)}
+        onFileSelect={handleFileUpload}
+      />
+
+      {/* Notification Settings Modal */}
+      <NotificationSettings
+        isOpen={notificationSettingsOpen}
+        onClose={() => setNotificationSettingsOpen(false)}
+      />
+
+      {/* Message Search Modal */}
+      <MessageSearch
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        currentRoomId={room.id}
+        onMessageClick={(roomId, messageId) => {
+          // Handle message click - could scroll to message or highlight it
+          console.log('Message clicked:', roomId, messageId);
+        }}
+      />
     </div>
   );
 }
