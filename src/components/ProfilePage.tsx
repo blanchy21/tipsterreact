@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, User, Calendar, MessageCircle, Heart, Share2, MoreHorizontal } from 'lucide-react';
 import { useHiveAuth } from '@/lib/contexts/HiveAuthContext';
-import { getHiveAccount } from '@/lib/hive/hiveUtils';
+import { getHiveAccount, getFollowers, getFollowing } from '@/lib/hive/hiveUtils';
 import RightSidebar from './RightSidebar';
 import Image from 'next/image';
 
@@ -42,15 +42,26 @@ export default function ProfilePage() {
     try {
       setLoading(true);
       
-      // Get user account data for stats
+      // Get user account data for posts count
       const account = await getHiveAccount(hiveUser.username);
-      if (account) {
-        setUserStats({
-          followers: (account as any).follower_count || 0,
-          following: (account as any).following_count || 0,
-          posts: account.post_count || 0
-        });
-      }
+      
+      // Get actual follower and following counts from Hive blockchain
+      const [followers, following] = await Promise.all([
+        getFollowers(hiveUser.username, 1000), // Get up to 1000 followers
+        getFollowing(hiveUser.username, 1000) // Get up to 1000 following
+      ]);
+      
+      // Debug logging
+      console.log('Profile Stats for', hiveUser.username, ':');
+      console.log('Followers:', followers.length, 'users');
+      console.log('Following:', following.length, 'users');
+      console.log('Posts:', account?.post_count || 0);
+      
+      setUserStats({
+        followers: followers.length,
+        following: following.length,
+        posts: account?.post_count || 0
+      });
 
       // For now, we'll use mock data for posts since we need to implement Hive post fetching
       // TODO: Implement actual Hive post fetching
