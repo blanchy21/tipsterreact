@@ -23,11 +23,25 @@ export async function getHiveAccount(username: string) {
   }
   
   try {
+    console.log(`Fetching account data for: ${username}`);
     const accounts = await client.database.getAccounts([username]);
+    console.log(`Found ${accounts.length} accounts`);
+    
     if (accounts.length === 0) {
+      console.log(`No accounts found for ${username}`);
       return null;
     }
-    return accounts[0];
+    
+    const account = accounts[0];
+    console.log(`Account found:`, {
+      name: account.name,
+      reputation: account.reputation,
+      created: account.created,
+      // Log more fields to see what's available
+      keys: Object.keys(account)
+    });
+    
+    return account;
   } catch (error) {
     console.error('Error fetching Hive account:', error);
     throw error;
@@ -71,6 +85,17 @@ export async function getHiveUserReputation(username: string): Promise<number> {
       console.log(`No account found for ${username}`);
       return 25; // Default reputation
     }
+    
+    // Debug: Log the entire account object to see what fields are available
+    console.log(`Account data for ${username}:`, {
+      name: account.name,
+      reputation: account.reputation,
+      created: account.created,
+      post_count: account.post_count,
+      vote_count: account.vote_count,
+      // Log all available fields
+      allFields: Object.keys(account)
+    });
     
     const rawReputation = account.reputation || 0;
     console.log(`Raw reputation for ${username}:`, rawReputation);
