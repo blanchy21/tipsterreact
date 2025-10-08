@@ -80,7 +80,34 @@ export function calculateHiveReputation(reputation: number): number {
  */
 export async function getHiveUserReputation(username: string): Promise<number> {
   try {
-    // Try using the API directly to get account data with more fields
+    // First try to get reputation from a reputation API service
+    try {
+      const repResponse = await fetch(`https://api.hive.blog`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          method: 'condenser_api.get_account_reputation',
+          params: [username],
+          id: 1
+        })
+      });
+      
+      const repData = await repResponse.json();
+      console.log(`Reputation API response for ${username}:`, repData);
+      
+      if (repData.result && repData.result !== 0) {
+        const calculatedReputation = calculateHiveReputation(Number(repData.result));
+        console.log(`Calculated reputation from reputation API for ${username}:`, calculatedReputation);
+        return calculatedReputation;
+      }
+    } catch (error) {
+      console.log(`Reputation API failed for ${username}:`, error);
+    }
+    
+    // Fallback to account data method
     const response = await fetch(`https://api.hive.blog`, {
       method: 'POST',
       headers: {
@@ -161,6 +188,39 @@ export async function getHiveUserReputation(username: string): Promise<number> {
         console.log(`Calculated reputation from alternative API for ${username}:`, calculatedReputation);
         return calculatedReputation;
       }
+    }
+    
+    // If all else fails, try a third-party reputation service
+    console.log(`Trying third-party reputation service for ${username}...`);
+    try {
+      const thirdPartyResponse = await fetch(`https://api.hive.blog`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          method: 'condenser_api.get_account',
+          params: [username],
+          id: 3
+        })
+      });
+      
+      const thirdPartyData = await thirdPartyResponse.json();
+      console.log(`Third-party API response for ${username}:`, thirdPartyData);
+      
+      if (thirdPartyData.result && thirdPartyData.result.reputation !== undefined) {
+        const rawRep = thirdPartyData.result.reputation;
+        console.log(`Third-party raw reputation for ${username}:`, rawRep);
+        
+        if (rawRep !== 0) {
+          const calculatedReputation = calculateHiveReputation(Number(rawRep));
+          console.log(`Calculated reputation from third-party for ${username}:`, calculatedReputation);
+          return calculatedReputation;
+        }
+      }
+    } catch (error) {
+      console.log(`Third-party reputation service failed for ${username}:`, error);
     }
     
     console.log(`No account found in direct API for ${username}`);
