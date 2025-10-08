@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
 import { 
   Home, 
   Bell, 
@@ -127,9 +128,14 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
         {user && (
           <div className="mb-3 p-3 rounded-lg bg-white/5 border border-white/10">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-semibold overflow-hidden">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-semibold overflow-hidden relative">
                 {user.avatar ? (
-                  <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                  <Image 
+                    src={user.avatar} 
+                    alt={user.name} 
+                    fill
+                    className="object-cover" 
+                  />
                 ) : (
                   user.name?.charAt(0)?.toUpperCase() || 'U'
                 )}
