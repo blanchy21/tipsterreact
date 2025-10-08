@@ -62,3 +62,57 @@ export const subscribeToPresence = () => {
   return () => {};
 };
 
+// Chat room functions
+export const initializeDefaultChatRooms = async () => {
+  console.warn('initializeDefaultChatRooms is deprecated - use Hive blockchain utilities');
+  return { success: false };
+};
+
+export const subscribeToChatRooms = () => {
+  console.warn('subscribeToChatRooms is deprecated - use Hive blockchain utilities');
+  return () => {};
+};
+
+export const joinChatRoom = async () => {
+  console.warn('joinChatRoom is deprecated - use Hive blockchain utilities');
+  return { success: false };
+};
+
+export const leaveChatRoom = async () => {
+  console.warn('leaveChatRoom is deprecated - use Hive blockchain utilities');
+  return { success: false };
+};
+
+export const loadMoreMessages = async () => {
+  console.warn('loadMoreMessages is deprecated - use Hive blockchain utilities');
+  return [];
+};
+
+export const loadMoreMessagesFromDB = async () => {
+  console.warn('loadMoreMessagesFromDB is deprecated - use Hive blockchain utilities');
+  return [];
+};
+
+// Message reactions
+export const toggleMessageReaction = async () => {
+  console.warn('toggleMessageReaction is deprecated - use Hive blockchain utilities');
+  return { success: false };
+};
+
+// Message stats and search
+export const getMessageStats = async () => {
+  console.warn('getMessageStats is deprecated - use Hive blockchain utilities');
+  return { total: 0, unread: 0 };
+};
+
+export const searchAllMessages = async () => {
+  console.warn('searchAllMessages is deprecated - use Hive blockchain utilities');
+  return [];
+};
+
+// User presence
+export const subscribeToUserPresence = () => {
+  console.warn('subscribeToUserPresence is deprecated - use Hive blockchain utilities');
+  return () => {};
+};
+
