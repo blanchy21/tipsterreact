@@ -156,8 +156,9 @@ export async function getHiveUserReputation(username: string): Promise<number> {
           // The bridge API might return reputation already calculated
           const repValue = bridgeData.result.reputation;
           if (typeof repValue === 'number' && repValue >= 25 && repValue <= 100) {
-            console.log(`Using bridge reputation directly:`, repValue);
-            return repValue;
+            const roundedRep = Math.round(repValue);
+            console.log(`Using bridge reputation directly:`, roundedRep);
+            return roundedRep;
           }
         }
         
@@ -166,8 +167,9 @@ export async function getHiveUserReputation(username: string): Promise<number> {
           console.log(`Bridge stats reputation:`, bridgeData.result.stats.reputation);
           const statsRep = bridgeData.result.stats.reputation;
           if (typeof statsRep === 'number' && statsRep >= 25 && statsRep <= 100) {
-            console.log(`Using bridge stats reputation:`, statsRep);
-            return statsRep;
+            const roundedStatsRep = Math.round(statsRep);
+            console.log(`Using bridge stats reputation:`, roundedStatsRep);
+            return roundedStatsRep;
           }
         }
       }
