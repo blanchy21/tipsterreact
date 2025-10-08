@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useHiveAuth } from '@/lib/hooks/useHiveAuth';
 
 interface HiveLoginFormProps {
@@ -13,15 +13,35 @@ export default function HiveLoginForm({ onSuccess, onSwitchToSignup, onClose }: 
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [keychainDetected, setKeychainDetected] = useState(false);
   const { signInWithKeychain, signInWithHivesigner, isKeychainInstalled } = useHiveAuth();
+
+  // Re-check Keychain installation on mount and periodically
+  useEffect(() => {
+    const checkKeychain = () => {
+      const installed = typeof window !== 'undefined' && !!(window as any).hive_keychain;
+      setKeychainDetected(installed);
+      return installed;
+    };
+
+    // Initial check
+    checkKeychain();
+
+    // Retry check after 1 second (in case extension loads late)
+    const timer = setTimeout(checkKeychain, 1000);
+
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleKeychainLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
-    if (!isKeychainInstalled) {
-      setError('Hive Keychain extension is not installed');
+    // Double-check Keychain is available
+    const keychainAvailable = typeof window !== 'undefined' && !!(window as any).hive_keychain;
+    if (!keychainAvailable) {
+      setError('Hive Keychain extension is not installed or not loaded yet');
       setIsLoading(false);
       return;
     }
@@ -97,10 +117,10 @@ export default function HiveLoginForm({ onSuccess, onSwitchToSignup, onClose }: 
           </p>
         </div>
 
-        {!isKeychainInstalled && (
+        {!keychainDetected && !isKeychainInstalled && (
           <div className="p-4 bg-yellow-500/10 border border-yellow-500/50 rounded-lg">
             <p className="text-yellow-400 text-sm mb-2">
-              Hive Keychain is required for secure login
+              Hive Keychain extension is not detected
             </p>
             <button
               type="button"
@@ -109,13 +129,17 @@ export default function HiveLoginForm({ onSuccess, onSwitchToSignup, onClose }: 
             >
               Install Hive Keychain Extension →
             </button>
+            <p className="text-yellow-300/70 text-xs mt-2">
+              If you just installed it, please refresh this page.
+            </p>
           </div>
         )}
 
         <button
           type="submit"
-          disabled={isLoading || !isKeychainInstalled}
+          disabled={isLoading || (!keychainDetected && !isKeychainInstalled)}
           className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-violet-500 hover:to-fuchsia-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          title={!keychainDetected && !isKeychainInstalled ? 'Please install Hive Keychain extension' : 'Sign in with Hive Keychain'}
         >
           {isLoading ? (
             <>
