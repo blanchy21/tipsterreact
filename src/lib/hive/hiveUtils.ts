@@ -122,7 +122,60 @@ export async function getHiveUserReputation(username: string): Promise<number> {
       console.log(`dhive client error:`, error);
     }
     
-    // Try to get reputation from a third-party service that calculates it
+    // Try using the Hive Bridge API (used by modern Hive frontends)
+    try {
+      console.log(`Trying Hive Bridge API for ${username}...`);
+      const bridgeResponse = await fetch(`https://api.hive.blog`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          method: 'bridge.get_profile',
+          params: {
+            account: username,
+            observer: username
+          },
+          id: 1
+        })
+      });
+      
+      const bridgeData = await bridgeResponse.json();
+      console.log(`Bridge API response for ${username}:`, bridgeData);
+      
+      if (bridgeData.result) {
+        console.log(`Bridge profile data:`, JSON.stringify(bridgeData.result, null, 2));
+        console.log(`Bridge profile fields:`, Object.keys(bridgeData.result));
+        
+        // Check for reputation in the bridge response
+        if (bridgeData.result.reputation !== undefined) {
+          console.log(`Bridge reputation value:`, bridgeData.result.reputation);
+          console.log(`Bridge reputation type:`, typeof bridgeData.result.reputation);
+          
+          // The bridge API might return reputation already calculated
+          const repValue = bridgeData.result.reputation;
+          if (typeof repValue === 'number' && repValue >= 25 && repValue <= 100) {
+            console.log(`Using bridge reputation directly:`, repValue);
+            return repValue;
+          }
+        }
+        
+        // Check if there's a stats object with reputation
+        if (bridgeData.result.stats && bridgeData.result.stats.reputation !== undefined) {
+          console.log(`Bridge stats reputation:`, bridgeData.result.stats.reputation);
+          const statsRep = bridgeData.result.stats.reputation;
+          if (typeof statsRep === 'number' && statsRep >= 25 && statsRep <= 100) {
+            console.log(`Using bridge stats reputation:`, statsRep);
+            return statsRep;
+          }
+        }
+      }
+    } catch (error) {
+      console.log(`Bridge API failed for ${username}:`, error);
+    }
+    
+    // Fallback: Try to get reputation from the condenser API
     try {
       // Use a different API endpoint that might have reputation data
       const repResponse = await fetch(`https://api.hive.blog`, {
