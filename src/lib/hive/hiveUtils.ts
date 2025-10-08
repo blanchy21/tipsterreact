@@ -693,6 +693,84 @@ export async function getFollowers(username: string, limit: number = 100): Promi
   }
 }
 
+/**
+ * Get all followers for a user (handles pagination)
+ */
+export async function getAllFollowers(username: string): Promise<string[]> {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    let allFollowers: string[] = [];
+    let start = '';
+    const limit = 1000; // Maximum per request
+    
+    while (true) {
+      const followers = await client.database.call('get_followers', [username, start, 'blog', limit]);
+      
+      if (followers.length === 0) {
+        break;
+      }
+      
+      const followerNames = followers.map((f: any) => f.follower);
+      allFollowers = allFollowers.concat(followerNames);
+      
+      // If we got less than the limit, we've reached the end
+      if (followers.length < limit) {
+        break;
+      }
+      
+      // Set start to the last follower for next iteration
+      start = followerNames[followerNames.length - 1];
+    }
+    
+    return allFollowers;
+  } catch (error) {
+    console.error('Error getting all followers:', error);
+    return [];
+  }
+}
+
+/**
+ * Get all following for a user (handles pagination)
+ */
+export async function getAllFollowing(username: string): Promise<string[]> {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    let allFollowing: string[] = [];
+    let start = '';
+    const limit = 1000; // Maximum per request
+    
+    while (true) {
+      const following = await client.database.call('get_following', [username, start, 'blog', limit]);
+      
+      if (following.length === 0) {
+        break;
+      }
+      
+      const followingNames = following.map((f: any) => f.following);
+      allFollowing = allFollowing.concat(followingNames);
+      
+      // If we got less than the limit, we've reached the end
+      if (following.length < limit) {
+        break;
+      }
+      
+      // Set start to the last following for next iteration
+      start = followingNames[followingNames.length - 1];
+    }
+    
+    return allFollowing;
+  } catch (error) {
+    console.error('Error getting all following:', error);
+    return [];
+  }
+}
+
 // ============================================
 // QUERY FUNCTIONS
 // ============================================

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, User, Calendar, MessageCircle, Heart, Share2, MoreHorizontal } from 'lucide-react';
 import { useHiveAuth } from '@/lib/contexts/HiveAuthContext';
-import { getHiveAccount, getFollowers, getFollowing } from '@/lib/hive/hiveUtils';
+import { getHiveAccount, getAllFollowers, getAllFollowing } from '@/lib/hive/hiveUtils';
 import RightSidebar from './RightSidebar';
 import Image from 'next/image';
 
@@ -47,8 +47,8 @@ export default function ProfilePage() {
       
       // Get actual follower and following counts from Hive blockchain
       const [followers, following] = await Promise.all([
-        getFollowers(hiveUser.username, 1000), // Get up to 1000 followers
-        getFollowing(hiveUser.username, 1000) // Get up to 1000 following
+        getAllFollowers(hiveUser.username), // Get ALL followers (handles pagination)
+        getAllFollowing(hiveUser.username)  // Get ALL following (handles pagination)
       ]);
       
       // Debug logging
