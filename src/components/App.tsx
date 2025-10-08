@@ -372,7 +372,7 @@ function AppContent() {
             {selected === 'profile' ? (
               <div className="flex-1 overflow-y-auto">
                 <ErrorBoundary>
-                  <ProfilePage onNavigate={handleProfileNavigation} userId={viewingUserId || undefined} />
+                  <ProfilePage />
                 </ErrorBoundary>
               </div>
             ) : selected === 'messages' ? (
