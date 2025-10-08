@@ -143,61 +143,61 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
                   )}
                 </div>
                 {/* Reputation Badge */}
-                <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-black border-2 border-white flex items-center justify-center">
-                  <span className="text-xs font-bold text-white">25</span>
+                <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-black border-2 border-white flex items-center justify-center">
+                  <span className="text-sm font-bold text-white">25</span>
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-lg font-bold text-white truncate">{user.name}</div>
-                <div className="text-sm text-gray-400 truncate">{user.handle}</div>
+                <div className="text-xl font-bold text-white truncate">{user.name}</div>
+                <div className="text-base text-gray-400 truncate">{user.handle}</div>
               </div>
             </div>
 
             {/* Resource Credits */}
             <div className="flex items-center gap-4 mb-4">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-xs font-bold text-white">100</span>
+                <div className="w-7 h-7 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
+                  <span className="text-sm font-bold text-white">100</span>
                 </div>
-                <span className="text-sm font-medium text-white">HIVE</span>
+                <span className="text-base font-medium text-white">HIVE</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-yellow-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-xs font-bold text-white">100</span>
+                <div className="w-7 h-7 rounded-full bg-yellow-500 border-2 border-white flex items-center justify-center">
+                  <span className="text-sm font-bold text-white">100</span>
                 </div>
-                <span className="text-sm font-medium text-white">LEO</span>
+                <span className="text-base font-medium text-white">LEO</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-xs font-bold text-white">100</span>
+                <div className="w-7 h-7 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center">
+                  <span className="text-sm font-bold text-white">100</span>
                 </div>
-                <span className="text-sm font-medium text-white">RC</span>
+                <span className="text-base font-medium text-white">RC</span>
               </div>
             </div>
 
             {/* Account Management */}
             <div className="space-y-2">
               <div className="border-t border-gray-700/50 pt-3">
-                <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/50 transition-colors">
-                  <div className="w-6 h-6 rounded-full bg-gray-600 flex items-center justify-center">
-                    <span className="text-xs text-white">1</span>
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800/50 transition-colors">
+                  <div className="w-7 h-7 rounded-full bg-gray-600 flex items-center justify-center">
+                    <span className="text-sm font-bold text-white">1</span>
                   </div>
-                  <span className="text-sm text-gray-300">Switch accounts (1)</span>
+                  <span className="text-base text-gray-300">Switch accounts (1)</span>
                 </button>
-                <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/50 transition-colors">
-                  <div className="w-6 h-6 rounded-full bg-gray-600 flex items-center justify-center">
-                    <span className="text-xs text-white">+</span>
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800/50 transition-colors">
+                  <div className="w-7 h-7 rounded-full bg-gray-600 flex items-center justify-center">
+                    <span className="text-sm font-bold text-white">+</span>
                   </div>
-                  <span className="text-sm text-gray-300">Add account</span>
+                  <span className="text-base text-gray-300">Add account</span>
                 </button>
                 <button 
                   onClick={signOut}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-red-900/30 transition-colors"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-900/30 transition-colors"
                 >
-                  <div className="w-6 h-6 rounded-full bg-red-600 flex items-center justify-center">
-                    <span className="text-xs text-white">↗</span>
+                  <div className="w-7 h-7 rounded-full bg-red-600 flex items-center justify-center">
+                    <span className="text-sm font-bold text-white">↗</span>
                   </div>
-                  <span className="text-sm text-red-400">Logout {user.handle}</span>
+                  <span className="text-base text-red-400">Logout {user.handle}</span>
                 </button>
               </div>
             </div>
