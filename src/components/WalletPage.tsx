@@ -66,8 +66,8 @@ export default function WalletPage() {
   }, [hiveUser?.username]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#0A0A14]">
-      <div className="max-w-4xl mx-auto p-6">
+        <div className="flex-1 overflow-y-auto bg-[#0A0A14]">
+          <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
