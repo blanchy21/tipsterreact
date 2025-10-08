@@ -68,11 +68,15 @@ export async function getHiveUserReputation(username: string): Promise<number> {
   try {
     const account = await getHiveAccount(username);
     if (!account) {
+      console.log(`No account found for ${username}`);
       return 25; // Default reputation
     }
     
     const rawReputation = account.reputation || 0;
-    return calculateHiveReputation(Number(rawReputation));
+    console.log(`Raw reputation for ${username}:`, rawReputation);
+    const calculatedReputation = calculateHiveReputation(Number(rawReputation));
+    console.log(`Calculated reputation for ${username}:`, calculatedReputation);
+    return calculatedReputation;
   } catch (error) {
     console.error('Error fetching user reputation:', error);
     return 25; // Default reputation on error

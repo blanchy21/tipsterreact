@@ -146,7 +146,13 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
                 </div>
                 {/* Reputation Badge */}
                 <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-black border-2 border-white flex items-center justify-center">
-                  <span className="text-sm font-bold text-white">{hiveUser?.reputation || 25}</span>
+                  <span className="text-sm font-bold text-white">
+                    {(() => {
+                      console.log('Sidebar - hiveUser:', hiveUser);
+                      console.log('Sidebar - reputation:', hiveUser?.reputation);
+                      return hiveUser?.reputation ? hiveUser.reputation : 25;
+                    })()}
+                  </span>
                 </div>
               </div>
               <div className="flex-1 min-w-0">

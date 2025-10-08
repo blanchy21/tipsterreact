@@ -84,6 +84,8 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
       const metadata = await getUserMetadata(username);
       const reputation = await getHiveUserReputation(username);
       
+      console.log(`Fetched reputation for ${username}:`, reputation);
+      
       const newHiveUser: HiveUser = {
         username,
         authMethod,
