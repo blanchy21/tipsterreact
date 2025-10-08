@@ -91,7 +91,9 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !content.trim()) return;
+    if (!title.trim() || !content.trim()) {
+      return;
+    }
 
     const tagArray = tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
 
@@ -132,7 +134,9 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
     clearResult();
   };
 
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
