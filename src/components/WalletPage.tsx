@@ -224,8 +224,8 @@ export default function WalletPage() {
             </div>
           </div>
 
-          {/* Additional Hive Info Row - First Row (3 cards) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+          {/* Additional Hive Info Row */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             {/* Delegated HIVE */}
             <div className="bg-gradient-to-br from-orange-500/5 to-red-500/5 border border-orange-500/10 rounded-xl p-6">
               <div className="flex items-center justify-between mb-4">
@@ -269,10 +269,7 @@ export default function WalletPage() {
               </div>
               <p className="text-white/50 text-xs">In Savings (20% APR)</p>
             </div>
-          </div>
 
-          {/* Second Row (2 cards) - Account Value and Prices */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
             {/* Estimated Account Value */}
             <div className="bg-gradient-to-br from-purple-500/5 to-violet-500/5 border border-purple-500/10 rounded-xl p-6">
               <div className="flex items-center justify-between mb-4">
@@ -287,7 +284,25 @@ export default function WalletPage() {
                 {loading ? (
                   <div className="h-7 w-20 bg-white/10 animate-pulse rounded"></div>
                 ) : showBalances ? (
-                  `~$${((walletBalance.hive + walletBalance.hp - walletBalance.delegatedHive) * prices.hive + (walletBalance.hbd + walletBalance.savingsHbd) * prices.hbd).toFixed(2)}`
+                  (() => {
+                    const totalHive = walletBalance.hive + walletBalance.hp - walletBalance.delegatedHive;
+                    const totalHbd = walletBalance.hbd + walletBalance.savingsHbd;
+                    const hiveValue = totalHive * prices.hive;
+                    const hbdValue = totalHbd * prices.hbd;
+                    const totalValue = hiveValue + hbdValue;
+                    
+                    // Debug logging
+                    if (!loading) {
+                      console.log('Account Value Calculation:');
+                      console.log('HIVE:', walletBalance.hive, '+ HP:', walletBalance.hp, '- Delegated:', walletBalance.delegatedHive, '= Total HIVE:', totalHive);
+                      console.log('HBD:', walletBalance.hbd, '+ Savings HBD:', walletBalance.savingsHbd, '= Total HBD:', totalHbd);
+                      console.log('HIVE Value:', totalHive, '×', prices.hive, '=', hiveValue);
+                      console.log('HBD Value:', totalHbd, '×', prices.hbd, '=', hbdValue);
+                      console.log('Total Value:', totalValue);
+                    }
+                    
+                    return `~$${totalValue.toFixed(2)}`;
+                  })()
                 ) : (
                   '••••••'
                 )}
@@ -296,7 +311,7 @@ export default function WalletPage() {
             </div>
           </div>
 
-          {/* Third Row (2 cards) - Token Prices */}
+          {/* Token Prices Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
             {/* HIVE Price */}
             <div className="bg-gradient-to-br from-yellow-500/5 to-amber-500/5 border border-yellow-500/10 rounded-xl p-6">
