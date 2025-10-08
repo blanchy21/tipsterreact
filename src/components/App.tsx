@@ -49,6 +49,12 @@ function AppContent() {
       setShowLandingPage(true);
     }
 
+    // Hide landing page when user logs in
+    if (user && !loading) {
+      setShowLandingPage(false);
+      setShowAuthModal(false);
+    }
+
     // Load entrance state
     const timer = setTimeout(() => {
       setIsLoaded(true);
