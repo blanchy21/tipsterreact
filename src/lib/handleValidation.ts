@@ -20,7 +20,7 @@ export class HandleValidator {
   private static readonly RESERVED_HANDLES = [
     'admin', 'administrator', 'moderator', 'mod', 'support', 'help',
     'api', 'www', 'mail', 'email', 'root', 'system', 'null', 'undefined',
-    'sports', 'arena', 'tipster', 'betting', 'gambling', 'casino',
+    'sports', 'arena', 'sportsarena', 'tipster', 'betting', 'gambling', 'casino',
     'official', 'verified', 'staff', 'team', 'company', 'corp'
   ];
   private static readonly COOLDOWN_DURATION = 24 * 60 * 60 * 1000; // 24 hours in milliseconds

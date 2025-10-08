@@ -123,7 +123,7 @@ const myFollowing = await getFollowing('myUsername');
 const history = await getAccountHistory(
   'username',
   100,                    // limit
-  'tipster_post'         // filter by custom_json id (optional)
+  'sportsarena_post'     // filter by custom_json id (optional)
 );
 
 // Get feed from multiple users
@@ -193,7 +193,7 @@ interface HiveUser {
 
 ```env
 # .env.local
-NEXT_PUBLIC_HIVE_APP_NAME=tipster
+NEXT_PUBLIC_HIVE_APP_NAME=sportsarena
 NEXT_PUBLIC_HIVE_CALLBACK_URL=http://localhost:3000/auth/callback
 ```
 
@@ -201,11 +201,11 @@ NEXT_PUBLIC_HIVE_CALLBACK_URL=http://localhost:3000/auth/callback
 
 App-specific operation IDs:
 
-- `tipster_post` - Create posts
-- `tipster_comment` - Add comments
-- `tipster_like` - Like posts
-- `tipster_notification` - Send notifications
-- `tipster_profile` - Update profile
+- `sportsarena_post` - Create posts
+- `sportsarena_comment` - Add comments
+- `sportsarena_like` - Like posts
+- `sportsarena_notification` - Send notifications
+- `sportsarena_profile` - Update profile
 - `follow` - Follow/unfollow (standard Hive)
 
 ## 🔒 Key Points

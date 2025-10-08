@@ -225,7 +225,7 @@ See **HIVE_QUICK_REFERENCE.md** for complete API documentation.
 Create `.env.local`:
 
 ```env
-NEXT_PUBLIC_HIVE_APP_NAME=tipster
+NEXT_PUBLIC_HIVE_APP_NAME=sportsarena
 NEXT_PUBLIC_HIVE_CALLBACK_URL=http://localhost:3000/auth/callback
 ```
 

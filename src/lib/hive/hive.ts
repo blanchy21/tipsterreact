@@ -41,7 +41,7 @@ export const getHiveKeychain = () => {
 
 // Hivesigner configuration
 export const HIVESIGNER_CONFIG = {
-  app: process.env.NEXT_PUBLIC_HIVE_APP_NAME || 'tipster',
+  app: process.env.NEXT_PUBLIC_HIVE_APP_NAME || 'sportsarena',
   callbackURL: process.env.NEXT_PUBLIC_HIVE_CALLBACK_URL || (typeof window !== 'undefined' ? window.location.origin : ''),
   scope: ['login', 'vote', 'comment', 'posting'],
 };

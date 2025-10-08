@@ -39,7 +39,7 @@ Add these to your `.env.local` file (optional):
 
 ```env
 # Hive Configuration (optional - uses defaults if not set)
-NEXT_PUBLIC_HIVE_APP_NAME=tipster
+NEXT_PUBLIC_HIVE_APP_NAME=sportsarena
 NEXT_PUBLIC_HIVE_CALLBACK_URL=http://localhost:3000/auth/callback
 ```
 
@@ -104,7 +104,7 @@ const posts = await getFeedPosts([username1, username2], limit);
 ```typescript
 // Example: Create a post
 {
-  id: 'tipster_post',
+  id: 'sportsarena_post',
   required_posting_auths: ['username'],
   json: JSON.stringify({
     author: 'username',

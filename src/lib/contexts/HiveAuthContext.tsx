@@ -113,7 +113,7 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
 
       // Request authentication via Keychain
       // We'll use a challenge-response mechanism
-      const challenge = `Login to Tipster: ${Date.now()}`;
+      const challenge = `Login to Sports Arena: ${Date.now()}`;
       
       await signMessageKeychain(username, challenge);
       

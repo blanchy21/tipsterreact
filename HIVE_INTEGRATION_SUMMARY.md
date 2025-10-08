@@ -281,7 +281,7 @@ All app data stored via `custom_json` operations:
 
 ```json
 {
-  "id": "tipster_post",
+  "id": "sportsarena_post",
   "required_posting_auths": ["username"],
   "json": {
     "author": "username",
@@ -307,7 +307,7 @@ const history = await client.database.getAccountHistory(
 // Filter by custom_json ID
 const posts = history.filter(
   op => op[1].op[0] === 'custom_json' && 
-        op[1].op[1].id === 'tipster_post'
+        op[1].op[1].id === 'sportsarena_post'
 );
 ```
 

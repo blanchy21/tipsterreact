@@ -2,8 +2,8 @@ import { client, getHiveKeychain } from './hive';
 import { 
   HiveUser, 
   HiveUserMetadata, 
-  HiveTipsterPost, 
-  HiveTipsterComment,
+  HiveSportsArenaPost, 
+  HiveSportsArenaComment,
   HiveCustomJsonId,
   HiveKeychainResponse,
   HiveNotification
@@ -40,7 +40,9 @@ export async function getHiveAccount(username: string) {
 export async function getUserMetadata(username: string): Promise<HiveUserMetadata | null> {
   try {
     const account = await getHiveAccount(username);
-    if (!account) return null;
+    if (!account) {
+      return null;
+    }
 
     let metadata: HiveUserMetadata = {};
     
@@ -73,7 +75,7 @@ export async function updateUserProfile(
   }
 
   const customJson = {
-    id: 'tipster_profile' as HiveCustomJsonId,
+    id: 'sportsarena_profile' as HiveCustomJsonId,
     required_auths: [],
     required_posting_auths: [username],
     json: JSON.stringify(profileData),
@@ -99,7 +101,7 @@ export async function createPost(
   imageUrl?: string,
   sport?: string
 ): Promise<boolean> {
-  const postData: Partial<HiveTipsterPost> = {
+  const postData: Partial<HiveSportsArenaPost> = {
     author: username,
     permlink: generatePermlink(),
     content,
@@ -111,7 +113,7 @@ export async function createPost(
   };
 
   const customJson = {
-    id: 'tipster_post' as HiveCustomJsonId,
+    id: 'sportsarena_post' as HiveCustomJsonId,
     required_auths: [],
     required_posting_auths: [username],
     json: JSON.stringify(postData),
@@ -136,7 +138,7 @@ export async function likePost(
   };
 
   const customJson = {
-    id: 'tipster_like' as HiveCustomJsonId,
+    id: 'sportsarena_like' as HiveCustomJsonId,
     required_auths: [],
     required_posting_auths: [username],
     json: JSON.stringify(likeData),
@@ -155,7 +157,7 @@ export async function addComment(
   content: string,
   parentId?: string
 ): Promise<boolean> {
-  const commentData: Partial<HiveTipsterComment> = {
+  const commentData: Partial<HiveSportsArenaComment> = {
     id: generatePermlink(),
     author: username,
     content,
@@ -164,7 +166,7 @@ export async function addComment(
   };
 
   const customJson = {
-    id: 'tipster_comment' as HiveCustomJsonId,
+    id: 'sportsarena_comment' as HiveCustomJsonId,
     required_auths: [],
     required_posting_auths: [username],
     json: JSON.stringify({
@@ -301,7 +303,7 @@ export async function getFeedPosts(usernames: string[], limit: number = 50): Pro
     
     // Get history for each user
     for (const username of usernames) {
-      const history = await getAccountHistory(username, limit, 'tipster_post');
+      const history = await getAccountHistory(username, limit, 'sportsarena_post');
       const posts = history.map((item: any) => {
         const jsonData = JSON.parse(item[1].op[1].json);
         return {
@@ -344,7 +346,7 @@ function broadcastCustomJsonKeychain(
       customJson.id,
       'Posting',
       customJson.json,
-      'Tipster App',
+      'Sports Arena',
       (response: HiveKeychainResponse) => {
         if (response.success) {
           resolve(true);
@@ -399,7 +401,7 @@ export function signMessageKeychain(
 function generatePermlink(): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);
-  return `tipster-${timestamp}-${random}`;
+  return `sportsarena-${timestamp}-${random}`;
 }
 
 /**
@@ -420,7 +422,9 @@ export async function verifyUsername(username: string): Promise<boolean> {
 export async function getVotingPower(username: string): Promise<number> {
   try {
     const account = await getHiveAccount(username);
-    if (!account) return 0;
+    if (!account) {
+      return 0;
+    }
     
     // Calculate current voting power
     const votingPower = account.voting_power / 100;

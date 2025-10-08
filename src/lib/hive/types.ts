@@ -19,7 +19,7 @@ export interface HiveUserMetadata {
     location?: string;
   };
   // Custom metadata for our app
-  tipster?: {
+  sportsarena?: {
     bio?: string;
     favoriteSports?: string[];
     followers?: string[];
@@ -29,7 +29,7 @@ export interface HiveUserMetadata {
 }
 
 // Hive Post Types (for custom_json operations)
-export interface HiveTipsterPost {
+export interface HiveSportsArenaPost {
   author: string;
   permlink: string;
   content: string;
@@ -37,10 +37,10 @@ export interface HiveTipsterPost {
   sport?: string;
   createdAt: number;
   likes: string[]; // Array of usernames who liked
-  comments: HiveTipsterComment[];
+  comments: HiveSportsArenaComment[];
 }
 
-export interface HiveTipsterComment {
+export interface HiveSportsArenaComment {
   id: string;
   author: string;
   content: string;
@@ -69,11 +69,11 @@ export interface HiveNotification {
 
 // Custom JSON operation types
 export type HiveCustomJsonId = 
-  | 'tipster_post' 
-  | 'tipster_comment' 
-  | 'tipster_like' 
-  | 'tipster_notification'
-  | 'tipster_profile';
+  | 'sportsarena_post' 
+  | 'sportsarena_comment' 
+  | 'sportsarena_like' 
+  | 'sportsarena_notification'
+  | 'sportsarena_profile';
 
 export interface HiveKeychainResponse {
   success: boolean;

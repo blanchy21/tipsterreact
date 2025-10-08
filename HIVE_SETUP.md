@@ -115,7 +115,7 @@ All data is stored on the Hive blockchain using `custom_json` operations:
 ```javascript
 // Example: Creating a post
 {
-  id: 'tipster_post',              // Custom operation ID
+  id: 'sportsarena_post',          // Custom operation ID
   required_posting_auths: ['user'], // Required authority
   json: {
     author: 'username',
@@ -199,7 +199,7 @@ import {
 } from '@/lib/hive/hiveUtils';
 
 // Example: Get user's post history
-const history = await getAccountHistory('username', 100, 'tipster_post');
+const history = await getAccountHistory('username', 100, 'sportsarena_post');
 
 // Example: Get feed from followed users
 const posts = await getFeedPosts(['user1', 'user2'], 50);
@@ -212,7 +212,7 @@ const posts = await getFeedPosts(['user1', 'user2'], 50);
 Create `.env.local`:
 
 ```env
-NEXT_PUBLIC_HIVE_APP_NAME=tipster
+NEXT_PUBLIC_HIVE_APP_NAME=sportsarena
 NEXT_PUBLIC_HIVE_CALLBACK_URL=http://localhost:3000/auth/callback
 ```
 
