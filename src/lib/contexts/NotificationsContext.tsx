@@ -54,7 +54,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       try {
         setSettings(JSON.parse(savedSettings));
       } catch (error) {
-        console.error('Error loading notification settings:', error);
+        // Error loading notification settings
       }
     }
   }, []);
