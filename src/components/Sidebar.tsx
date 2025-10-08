@@ -79,7 +79,7 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
         "transition-all duration-700",
         isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
       ].join(' ')}
-      style={{ width: '260px' }}
+      style={{ width: '320px' }}
     >
       <div className="px-1 mb-4">
         <Logo />
