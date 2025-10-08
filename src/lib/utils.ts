@@ -15,7 +15,7 @@ export function timeAgo(date: string): string {
   
   for (const interval of intervals) {
     const count = Math.floor(seconds / interval.seconds);
-    if (count > 0) return `${count}${interval.label}`;
+    if (count > 0) { return `${count}${interval.label}`; }
   }
   return 'now';
 }

@@ -43,7 +43,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   };
 
   const getOtherParticipant = () => {
-    if (!conversation) return null;
+    if (!conversation) { return null; }
     return conversation.participants.find(p => p.id !== currentUser.id) || conversation.participants[0];
   };
 

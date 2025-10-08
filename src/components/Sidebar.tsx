@@ -13,7 +13,8 @@ import {
   ExternalLink,
   LogOut,
   Users,
-  Settings
+  Settings,
+  Wallet
 } from 'lucide-react';
 import Logo from './Logo';
 import SidebarItem from './SidebarItem';
@@ -42,6 +43,7 @@ const items: SidebarItemType[] = [
   { icon: Mail, label: 'Messages', key: 'messages' },
   { icon: User, label: 'Profile', key: 'profile' },
   { icon: Trophy, label: 'Sport', key: 'top' },
+  { icon: Wallet, label: 'Wallet', key: 'wallet' },
   { icon: Settings, label: 'Admin', key: 'admin' },
 ];
 

@@ -1,0 +1,433 @@
+import { client, getHiveKeychain } from './hive';
+import { 
+  HiveUser, 
+  HiveUserMetadata, 
+  HiveTipsterPost, 
+  HiveTipsterComment,
+  HiveCustomJsonId,
+  HiveKeychainResponse,
+  HiveNotification
+} from './types';
+import { PrivateKey } from '@hiveio/dhive';
+
+// ============================================
+// USER PROFILE FUNCTIONS
+// ============================================
+
+/**
+ * Get user account information from Hive blockchain
+ */
+export async function getHiveAccount(username: string) {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+  
+  try {
+    const accounts = await client.database.getAccounts([username]);
+    if (accounts.length === 0) {
+      return null;
+    }
+    return accounts[0];
+  } catch (error) {
+    console.error('Error fetching Hive account:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get user metadata (profile information)
+ */
+export async function getUserMetadata(username: string): Promise<HiveUserMetadata | null> {
+  try {
+    const account = await getHiveAccount(username);
+    if (!account) return null;
+
+    let metadata: HiveUserMetadata = {};
+    
+    // Parse JSON metadata if it exists
+    if (account.posting_json_metadata) {
+      try {
+        metadata = JSON.parse(account.posting_json_metadata);
+      } catch (e) {
+        console.error('Error parsing metadata:', e);
+      }
+    }
+
+    return metadata;
+  } catch (error) {
+    console.error('Error getting user metadata:', error);
+    return null;
+  }
+}
+
+/**
+ * Update user profile using custom_json
+ */
+export async function updateUserProfile(
+  username: string,
+  profileData: any,
+  authMethod: 'keychain' | 'hivesigner' = 'keychain'
+): Promise<boolean> {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  const customJson = {
+    id: 'tipster_profile' as HiveCustomJsonId,
+    required_auths: [],
+    required_posting_auths: [username],
+    json: JSON.stringify(profileData),
+  };
+
+  if (authMethod === 'keychain') {
+    return broadcastCustomJsonKeychain(username, customJson);
+  } else {
+    throw new Error('Hivesigner not yet implemented');
+  }
+}
+
+// ============================================
+// POST FUNCTIONS
+// ============================================
+
+/**
+ * Create a new post using custom_json
+ */
+export async function createPost(
+  username: string,
+  content: string,
+  imageUrl?: string,
+  sport?: string
+): Promise<boolean> {
+  const postData: Partial<HiveTipsterPost> = {
+    author: username,
+    permlink: generatePermlink(),
+    content,
+    imageUrl,
+    sport,
+    createdAt: Date.now(),
+    likes: [],
+    comments: [],
+  };
+
+  const customJson = {
+    id: 'tipster_post' as HiveCustomJsonId,
+    required_auths: [],
+    required_posting_auths: [username],
+    json: JSON.stringify(postData),
+  };
+
+  return broadcastCustomJsonKeychain(username, customJson);
+}
+
+/**
+ * Like a post
+ */
+export async function likePost(
+  username: string,
+  postAuthor: string,
+  postPermlink: string
+): Promise<boolean> {
+  const likeData = {
+    user: username,
+    postAuthor,
+    postPermlink,
+    timestamp: Date.now(),
+  };
+
+  const customJson = {
+    id: 'tipster_like' as HiveCustomJsonId,
+    required_auths: [],
+    required_posting_auths: [username],
+    json: JSON.stringify(likeData),
+  };
+
+  return broadcastCustomJsonKeychain(username, customJson);
+}
+
+/**
+ * Add a comment to a post
+ */
+export async function addComment(
+  username: string,
+  postAuthor: string,
+  postPermlink: string,
+  content: string,
+  parentId?: string
+): Promise<boolean> {
+  const commentData: Partial<HiveTipsterComment> = {
+    id: generatePermlink(),
+    author: username,
+    content,
+    createdAt: Date.now(),
+    parentId,
+  };
+
+  const customJson = {
+    id: 'tipster_comment' as HiveCustomJsonId,
+    required_auths: [],
+    required_posting_auths: [username],
+    json: JSON.stringify({
+      postAuthor,
+      postPermlink,
+      comment: commentData,
+    }),
+  };
+
+  return broadcastCustomJsonKeychain(username, customJson);
+}
+
+// ============================================
+// FOLLOW FUNCTIONS
+// ============================================
+
+/**
+ * Follow a user
+ */
+export async function followUser(follower: string, following: string): Promise<boolean> {
+  const followData = {
+    follower,
+    following,
+    what: ['blog'], // Standard Hive follow
+  };
+
+  const customJson = {
+    id: 'follow',
+    required_auths: [],
+    required_posting_auths: [follower],
+    json: JSON.stringify(['follow', followData]),
+  };
+
+  return broadcastCustomJsonKeychain(follower, customJson);
+}
+
+/**
+ * Unfollow a user
+ */
+export async function unfollowUser(follower: string, following: string): Promise<boolean> {
+  const unfollowData = {
+    follower,
+    following,
+    what: [], // Empty array = unfollow
+  };
+
+  const customJson = {
+    id: 'follow',
+    required_auths: [],
+    required_posting_auths: [follower],
+    json: JSON.stringify(['follow', unfollowData]),
+  };
+
+  return broadcastCustomJsonKeychain(follower, customJson);
+}
+
+/**
+ * Get list of accounts a user is following
+ */
+export async function getFollowing(username: string, limit: number = 100): Promise<string[]> {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    const following = await client.database.call('get_following', [username, '', 'blog', limit]);
+    return following.map((f: any) => f.following);
+  } catch (error) {
+    console.error('Error getting following list:', error);
+    return [];
+  }
+}
+
+/**
+ * Get list of accounts following a user
+ */
+export async function getFollowers(username: string, limit: number = 100): Promise<string[]> {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    const followers = await client.database.call('get_followers', [username, '', 'blog', limit]);
+    return followers.map((f: any) => f.follower);
+  } catch (error) {
+    console.error('Error getting followers list:', error);
+    return [];
+  }
+}
+
+// ============================================
+// QUERY FUNCTIONS
+// ============================================
+
+/**
+ * Get account history (for retrieving custom_json operations)
+ */
+export async function getAccountHistory(
+  username: string,
+  limit: number = 100,
+  filterByCustomJsonId?: HiveCustomJsonId
+) {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    const history = await client.database.getAccountHistory(username, -1, limit);
+    
+    if (filterByCustomJsonId) {
+      return history.filter((item: any) => {
+        const op = item[1];
+        return op.op[0] === 'custom_json' && op.op[1].id === filterByCustomJsonId;
+      });
+    }
+    
+    return history;
+  } catch (error) {
+    console.error('Error getting account history:', error);
+    return [];
+  }
+}
+
+/**
+ * Get posts from multiple users (feed)
+ */
+export async function getFeedPosts(usernames: string[], limit: number = 50): Promise<any[]> {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    const allPosts: any[] = [];
+    
+    // Get history for each user
+    for (const username of usernames) {
+      const history = await getAccountHistory(username, limit, 'tipster_post');
+      const posts = history.map((item: any) => {
+        const jsonData = JSON.parse(item[1].op[1].json);
+        return {
+          ...jsonData,
+          blockNum: item[0],
+        };
+      });
+      allPosts.push(...posts);
+    }
+
+    // Sort by timestamp
+    return allPosts.sort((a, b) => b.createdAt - a.createdAt);
+  } catch (error) {
+    console.error('Error getting feed posts:', error);
+    return [];
+  }
+}
+
+// ============================================
+// HIVE KEYCHAIN FUNCTIONS
+// ============================================
+
+/**
+ * Broadcast custom_json operation using Hive Keychain
+ */
+function broadcastCustomJsonKeychain(
+  username: string,
+  customJson: any
+): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const keychain = getHiveKeychain();
+    
+    if (!keychain) {
+      reject(new Error('Hive Keychain not installed'));
+      return;
+    }
+
+    keychain.requestCustomJson(
+      username,
+      customJson.id,
+      'Posting',
+      customJson.json,
+      'Tipster App',
+      (response: HiveKeychainResponse) => {
+        if (response.success) {
+          resolve(true);
+        } else {
+          reject(new Error(response.message || 'Transaction failed'));
+        }
+      }
+    );
+  });
+}
+
+/**
+ * Sign message with Hive Keychain (for authentication)
+ */
+export function signMessageKeychain(
+  username: string,
+  message: string
+): Promise<{ signature: string; publicKey: string }> {
+  return new Promise((resolve, reject) => {
+    const keychain = getHiveKeychain();
+    
+    if (!keychain) {
+      reject(new Error('Hive Keychain not installed'));
+      return;
+    }
+
+    keychain.requestSignBuffer(
+      username,
+      message,
+      'Posting',
+      (response: HiveKeychainResponse) => {
+        if (response.success) {
+          resolve({
+            signature: response.result.signature,
+            publicKey: response.result.publicKey,
+          });
+        } else {
+          reject(new Error(response.message || 'Signing failed'));
+        }
+      }
+    );
+  });
+}
+
+// ============================================
+// UTILITY FUNCTIONS
+// ============================================
+
+/**
+ * Generate a unique permlink for posts/comments
+ */
+function generatePermlink(): string {
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(2, 8);
+  return `tipster-${timestamp}-${random}`;
+}
+
+/**
+ * Verify if a username exists on Hive
+ */
+export async function verifyUsername(username: string): Promise<boolean> {
+  try {
+    const account = await getHiveAccount(username);
+    return account !== null;
+  } catch (error) {
+    return false;
+  }
+}
+
+/**
+ * Get user's voting power
+ */
+export async function getVotingPower(username: string): Promise<number> {
+  try {
+    const account = await getHiveAccount(username);
+    if (!account) return 0;
+    
+    // Calculate current voting power
+    const votingPower = account.voting_power / 100;
+    return votingPower;
+  } catch (error) {
+    console.error('Error getting voting power:', error);
+    return 0;
+  }
+}
+

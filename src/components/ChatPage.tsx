@@ -92,7 +92,7 @@ export default function ChatPage() {
   };
 
   const handleSendMessage = async () => {
-    if (!inputMessage.trim()) return;
+    if (!inputMessage.trim()) { return; }
 
     const userMessage: Message = {
       id: Date.now().toString(),

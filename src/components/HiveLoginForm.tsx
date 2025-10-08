@@ -1,0 +1,172 @@
+'use client';
+
+import { useState } from 'react';
+import { useHiveAuth } from '@/lib/hooks/useHiveAuth';
+
+export default function HiveLoginForm() {
+  const [username, setUsername] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { signInWithKeychain, signInWithHivesigner, isKeychainInstalled } = useHiveAuth();
+
+  const handleKeychainLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+
+    if (!isKeychainInstalled) {
+      setError('Hive Keychain extension is not installed');
+      setIsLoading(false);
+      return;
+    }
+
+    if (!username.trim()) {
+      setError('Please enter your Hive username');
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      await signInWithKeychain(username.trim().toLowerCase());
+    } catch (err: any) {
+      setError(err.message || 'Failed to sign in with Hive Keychain');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleHivesignerLogin = async () => {
+    setError('');
+    setIsLoading(true);
+
+    try {
+      await signInWithHivesigner();
+    } catch (err: any) {
+      setError(err.message || 'Failed to sign in with Hivesigner');
+      setIsLoading(false);
+    }
+  };
+
+  const openKeychainInstall = () => {
+    window.open(
+      'https://chrome.google.com/webstore/detail/hive-keychain/jcacnejopjdphbnjgfaaobbfafkihpep',
+      '_blank'
+    );
+  };
+
+  return (
+    <div className="w-full max-w-md mx-auto p-6 bg-white/5 rounded-lg border border-white/10">
+      <h2 className="text-2xl font-bold text-white mb-6">Sign in with Hive</h2>
+
+      {error && (
+        <div className="mb-4 p-4 bg-red-500/10 border border-red-500/50 rounded-lg">
+          <p className="text-red-400 text-sm">{error}</p>
+        </div>
+      )}
+
+      {/* Hive Keychain Login */}
+      <form onSubmit={handleKeychainLogin} className="space-y-4 mb-6">
+        <div>
+          <label className="block text-sm font-medium text-white/70 mb-2">
+            Hive Username
+          </label>
+          <input
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="your-hive-username"
+            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-white/30 focus:outline-none focus:border-violet-500"
+            disabled={isLoading}
+            autoComplete="username"
+          />
+          <p className="mt-1 text-xs text-white/50">
+            Don't include the @ symbol
+          </p>
+        </div>
+
+        {!isKeychainInstalled && (
+          <div className="p-4 bg-yellow-500/10 border border-yellow-500/50 rounded-lg">
+            <p className="text-yellow-400 text-sm mb-2">
+              Hive Keychain is required for secure login
+            </p>
+            <button
+              type="button"
+              onClick={openKeychainInstall}
+              className="text-xs text-yellow-300 hover:text-yellow-200 underline"
+            >
+              Install Hive Keychain Extension →
+            </button>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={isLoading || !isKeychainInstalled}
+          className="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-6 rounded-lg font-semibold hover:from-red-500 hover:to-red-600 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {isLoading ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              <span>Connecting...</span>
+            </>
+          ) : (
+            <>
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z" />
+              </svg>
+              <span>Sign in with Keychain</span>
+            </>
+          )}
+        </button>
+      </form>
+
+      {/* Divider */}
+      <div className="relative my-6">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-white/10"></div>
+        </div>
+        <div className="relative flex justify-center text-sm">
+          <span className="px-4 bg-[#0A0A14] text-white/50">or</span>
+        </div>
+      </div>
+
+      {/* Hivesigner Login */}
+      <button
+        type="button"
+        onClick={handleHivesignerLogin}
+        disabled={isLoading}
+        className="w-full border border-white/20 bg-white/5 text-white py-3 px-6 rounded-lg font-semibold hover:bg-white/10 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+      >
+        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+        </svg>
+        <span>Sign in with Hivesigner</span>
+      </button>
+
+      {/* Info */}
+      <div className="mt-6 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+        <p className="text-blue-300 text-sm">
+          <strong>New to Hive?</strong> Create a free account at{' '}
+          <a
+            href="https://hive.blog"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-blue-200"
+          >
+            Hive.blog
+          </a>
+          {' or '}
+          <a
+            href="https://peakd.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-blue-200"
+          >
+            PeakD.com
+          </a>
+        </p>
+      </div>
+    </div>
+  );
+}
+

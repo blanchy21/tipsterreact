@@ -1,0 +1,84 @@
+// Hive Authentication Types
+export interface HiveUser {
+  username: string;
+  publicKeys?: {
+    posting: string;
+    active?: string;
+  };
+  metadata?: HiveUserMetadata;
+  authMethod: 'keychain' | 'hivesigner';
+}
+
+export interface HiveUserMetadata {
+  profile?: {
+    name?: string;
+    about?: string;
+    profile_image?: string;
+    cover_image?: string;
+    website?: string;
+    location?: string;
+  };
+  // Custom metadata for our app
+  tipster?: {
+    bio?: string;
+    favoriteSports?: string[];
+    followers?: string[];
+    following?: string[];
+    createdAt?: string;
+  };
+}
+
+// Hive Post Types (for custom_json operations)
+export interface HiveTipsterPost {
+  author: string;
+  permlink: string;
+  content: string;
+  imageUrl?: string;
+  sport?: string;
+  createdAt: number;
+  likes: string[]; // Array of usernames who liked
+  comments: HiveTipsterComment[];
+}
+
+export interface HiveTipsterComment {
+  id: string;
+  author: string;
+  content: string;
+  createdAt: number;
+  parentId?: string; // For nested comments
+}
+
+// Hive Follow operation
+export interface HiveFollowOperation {
+  follower: string;
+  following: string;
+  what: string[]; // ['blog'] for follow, [] for unfollow
+}
+
+// Hive Notification
+export interface HiveNotification {
+  id: string;
+  type: 'like' | 'comment' | 'follow' | 'mention';
+  fromUser: string;
+  toUser: string;
+  postPermlink?: string;
+  content?: string;
+  createdAt: number;
+  read: boolean;
+}
+
+// Custom JSON operation types
+export type HiveCustomJsonId = 
+  | 'tipster_post' 
+  | 'tipster_comment' 
+  | 'tipster_like' 
+  | 'tipster_notification'
+  | 'tipster_profile';
+
+export interface HiveKeychainResponse {
+  success: boolean;
+  result?: any;
+  error?: string;
+  message?: string;
+}
+

@@ -15,6 +15,7 @@ import SportChatPage from './SportChatPage';
 import NotificationsPage from './NotificationsPage';
 import FollowingPage from './FollowingPage';
 import AdminPage from './AdminPage';
+import WalletPage from './WalletPage';
 import LandingPage from './LandingPage';
 import AuthModal from './AuthModal';
 import { NotificationsProvider } from '@/lib/contexts/NotificationsContext';
@@ -206,27 +207,56 @@ function AppContent() {
   };
 
   // Show loading state while checking authentication (with timeout)
-  if (loading) {
-    
-    // Add timeout to prevent infinite loading
-    setTimeout(() => {
-      if (loading) {
-        // Authentication loading timeout - proceeding anyway
-      }
-    }, 3000);
-    
+  const [loadingTimeout, setLoadingTimeout] = useState(false);
+  
+  useEffect(() => {
+    if (loading) {
+      const timeout = setTimeout(() => {
+        setLoadingTimeout(true);
+      }, 5000); // 5 second timeout
+      
+      return () => clearTimeout(timeout);
+    } else {
+      setLoadingTimeout(false);
+    }
+  }, [loading]);
+
+  if (loading && !loadingTimeout) {
     return (
       <div className="h-screen flex items-center justify-center bg-[#0A0A14]">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-white/70">Loading...</p>
-          <p className="text-white/50 text-sm mt-2">If this takes too long, try refreshing the page</p>
-          <button 
-            onClick={() => window.location.reload()}
-            className="mt-4 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-sm"
-          >
-            Force Reload
-          </button>
+          <p className="text-white/50 text-sm mt-2">Initializing Sports Arena...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show timeout message if loading takes too long
+  if (loading && loadingTimeout) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-[#0A0A14]">
+        <div className="text-center max-w-md mx-auto p-8">
+          <div className="w-16 h-16 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-full flex items-center justify-center mx-auto mb-6">
+            <span className="text-white font-bold text-2xl">SA</span>
+          </div>
+          <h1 className="text-2xl font-bold text-white mb-4">Loading Timeout</h1>
+          <p className="text-white/70 mb-6">The app is taking longer than expected to load. This might be due to network issues or Firebase configuration.</p>
+          <div className="space-y-3">
+            <button
+              onClick={() => window.location.reload()}
+              className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-violet-500 hover:to-fuchsia-500 transition-all duration-200"
+            >
+              Retry Loading
+            </button>
+            <button
+              onClick={() => setLoadingTimeout(false)}
+              className="w-full border border-white/20 bg-white/5 text-white py-3 px-6 rounded-lg font-semibold hover:bg-white/10 transition-all duration-200"
+            >
+              Continue Anyway
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -339,6 +369,12 @@ function AppContent() {
               <div className="flex-1">
                 <ErrorBoundary>
                   <FollowingPage onNavigateToProfile={handleNavigateToProfile} />
+                </ErrorBoundary>
+              </div>
+            ) : selected === 'wallet' ? (
+              <div className="flex-1">
+                <ErrorBoundary>
+                  <WalletPage />
                 </ErrorBoundary>
               </div>
             ) : selected === 'admin' ? (

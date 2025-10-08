@@ -146,7 +146,6 @@ const MessagesPage: React.FC = () => {
 
   const handleSendMessage = (content: string) => {
     // In a real app, this would send the message to the server
-    console.log('Sending message:', content);
     // You would typically update the conversation's lastMessage here
   };
 
