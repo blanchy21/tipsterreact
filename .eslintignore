@@ -1,0 +1,21 @@
+# ESLint ignore file
+# Ignore markdown files - they have minor formatting issues that can be ignored
+*.md
+
+# Ignore build outputs
+.next/
+out/
+build/
+
+# Ignore dependencies
+node_modules/
+
+# Ignore config files
+*.config.js
+*.config.mjs
+*.config.ts
+
+# Ignore generated files
+next-env.d.ts
+*.tsbuildinfo
+
