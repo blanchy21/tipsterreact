@@ -12,7 +12,8 @@ import {
   getHiveAccount, 
   getUserMetadata,
   signMessageKeychain,
-  verifyUsername 
+  verifyUsername,
+  getHiveUserReputation
 } from "../hive/hiveUtils";
 import { hiveUserToAppUser } from "../hive/hiveAdapter";
 
@@ -81,6 +82,7 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const metadata = await getUserMetadata(username);
+      const reputation = await getHiveUserReputation(username);
       
       const newHiveUser: HiveUser = {
         username,
@@ -89,6 +91,7 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
           posting: account.posting.key_auths[0][0].toString(),
         },
         metadata: metadata || undefined,
+        reputation,
       };
 
       // Convert to app User format

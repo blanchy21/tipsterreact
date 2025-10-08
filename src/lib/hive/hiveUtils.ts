@@ -35,6 +35,49 @@ export async function getHiveAccount(username: string) {
 }
 
 /**
+ * Calculate Hive reputation score from raw reputation value
+ */
+export function calculateHiveReputation(reputation: number): number {
+  if (reputation === 0) return 25;
+  
+  const rep = String(reputation);
+  const neg = rep.charAt(0) === '-';
+  const str = rep.substr(1);
+  const leading = str.charAt(0);
+  const log = Math.log10(parseInt(leading));
+  const n = str.length;
+  let out = n * 9 - 9;
+  out += log;
+  out += (parseInt(leading) + 1) / 10;
+  out = Math.max(out - 9, 0);
+  
+  if (neg) {
+    out = -out;
+  }
+  
+  out = (out * 9) + 25;
+  return Math.round(out);
+}
+
+/**
+ * Get user reputation from Hive account
+ */
+export async function getHiveUserReputation(username: string): Promise<number> {
+  try {
+    const account = await getHiveAccount(username);
+    if (!account) {
+      return 25; // Default reputation
+    }
+    
+    const rawReputation = account.reputation || 0;
+    return calculateHiveReputation(rawReputation);
+  } catch (error) {
+    console.error('Error fetching user reputation:', error);
+    return 25; // Default reputation on error
+  }
+}
+
+/**
  * Get user metadata (profile information)
  */
 export async function getUserMetadata(username: string): Promise<HiveUserMetadata | null> {

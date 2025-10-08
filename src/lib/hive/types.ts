@@ -7,6 +7,7 @@ export interface HiveUser {
   };
   metadata?: HiveUserMetadata;
   authMethod: 'keychain' | 'hivesigner';
+  reputation?: number;
 }
 
 export interface HiveUserMetadata {
