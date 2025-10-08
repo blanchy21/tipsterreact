@@ -32,6 +32,30 @@ const nextConfig = {
         protocol: "https",
         hostname: "lh3.googleusercontent.com",
       },
+      {
+        protocol: "https",
+        hostname: "images.hive.blog",
+      },
+      {
+        protocol: "https",
+        hostname: "hive.blog",
+      },
+      {
+        protocol: "https",
+        hostname: "peakd.com",
+      },
+      {
+        protocol: "https",
+        hostname: "files.peakd.com",
+      },
+      {
+        protocol: "https",
+        hostname: "ecency.com",
+      },
+      {
+        protocol: "https",
+        hostname: "images.ecency.com",
+      },
     ],
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
