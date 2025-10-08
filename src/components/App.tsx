@@ -136,17 +136,37 @@ function AppContent() {
     try {
       // Create post on Hive blockchain
       await createHivePost(
-        user.username,
+        user.id, // username
         postData.content,
         postData.imageUrl,
         postData.sport
       );
 
-      // Optionally refresh posts after creation
-      // const updatedPosts = await getFeedPosts([user.username], 50);
-      // setPosts(updatedPosts as Post[]);
+      // Add post to local feed immediately for instant feedback
+      const newPost: Post = {
+        id: `post-${Date.now()}`,
+        user: {
+          id: user.id,
+          name: user.name,
+          handle: user.handle,
+          avatar: user.avatar,
+        },
+        sport: postData.sport,
+        title: postData.title,
+        content: postData.content,
+        imageUrl: postData.imageUrl,
+        tags: postData.tags,
+        createdAt: new Date().toISOString(),
+        likes: 0,
+        comments: 0,
+        views: 0,
+        likedBy: [],
+      };
+      
+      setPosts((prev: Post[]) => [newPost, ...prev]);
     } catch (error) {
       // Error creating post on Hive blockchain
+      alert('Failed to create post. Please try again.');
     }
   };
 
