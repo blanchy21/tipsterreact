@@ -176,3 +176,29 @@ export const calculateAndUpdateUserBadges = async () => {
   return { success: false };
 };
 
+// Notification functions
+export const getUserNotifications = async () => {
+  console.warn('getUserNotifications is deprecated - use Hive blockchain utilities');
+  return [];
+};
+
+export const markNotificationAsRead = async () => {
+  console.warn('markNotificationAsRead is deprecated - use Hive blockchain utilities');
+  return { success: false };
+};
+
+export const markAllNotificationsAsRead = async () => {
+  console.warn('markAllNotificationsAsRead is deprecated - use Hive blockchain utilities');
+  return { success: false };
+};
+
+export const createNotification = async () => {
+  console.warn('createNotification is deprecated - use Hive blockchain utilities');
+  return { success: false };
+};
+
+export const deleteNotification = async () => {
+  console.warn('deleteNotification is deprecated - use Hive blockchain utilities');
+  return { success: false };
+};
+

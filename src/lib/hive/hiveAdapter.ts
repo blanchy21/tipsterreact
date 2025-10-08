@@ -10,12 +10,13 @@ export function hiveUserToAppUser(hiveUser: HiveUser, metadata?: HiveUserMetadat
   const profileImage = metadata?.profile?.profile_image || 
                        `https://images.hive.blog/u/${hiveUser.username}/avatar`;
   
-  const displayName = metadata?.profile?.name || hiveUser.username;
+  // Use @username as the primary identifier
+  const handle = `@${hiveUser.username}`;
   
   return {
     id: hiveUser.username, // Use username as ID for Hive users
-    name: displayName,
-    handle: `@${hiveUser.username}`,
+    name: handle, // Use handle as name for simplicity
+    handle: handle,
     avatar: profileImage,
     // Optional extended fields
     bio: metadata?.profile?.about || metadata?.sportsarena?.bio,

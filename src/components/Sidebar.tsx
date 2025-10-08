@@ -141,8 +141,7 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-white truncate">{user.name}</div>
-                <div className="text-xs text-white/60 truncate">{user.handle}</div>
+                <div className="text-sm font-medium text-white truncate">{user.handle}</div>
               </div>
             </div>
           </div>
