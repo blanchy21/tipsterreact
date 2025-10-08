@@ -41,6 +41,7 @@ export interface Post {
   sport: string;
   title: string;
   content: string;
+  imageUrl?: string; // Optional image URL for posts
   tags: string[];
   createdAt: string;
   likes: number;

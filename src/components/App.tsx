@@ -80,7 +80,7 @@ function AppContent() {
         // const hivePosts = await getFeedPosts([user.username], 50);
         // setPosts(hivePosts as Post[]);
       } catch (error) {
-        console.error('Error loading posts:', error);
+        // Error loading posts from Hive blockchain
       }
     };
 
@@ -139,10 +139,8 @@ function AppContent() {
       // Optionally refresh posts after creation
       // const updatedPosts = await getFeedPosts([user.username], 50);
       // setPosts(updatedPosts as Post[]);
-      
-      console.log('Post created successfully on Hive blockchain');
     } catch (error) {
-      console.error('Error creating post on Hive:', error);
+      // Error creating post on Hive blockchain
     }
   };
 
@@ -163,10 +161,8 @@ function AppContent() {
             : post
         )
       );
-      
-      console.log('Post liked on Hive blockchain');
     } catch (error) {
-      console.error('Error liking post on Hive:', error);
+      // Error liking post on Hive blockchain
     }
   };
 
