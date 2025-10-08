@@ -5,7 +5,7 @@ import { Database, Users, FileText } from 'lucide-react';
 import { useHiveAuth } from '@/lib/hooks/useHiveAuth';
 
 const AdminPage: React.FC = () => {
-  const { user } = useHiveAuth();
+  const { user, hiveUser } = useHiveAuth();
 
   return (
     <div className="w-full text-gray-100 font-[Inter] bg-gradient-to-br from-slate-900 to-[#2c1376]/70 min-h-screen">
@@ -33,7 +33,7 @@ const AdminPage: React.FC = () => {
         </div>
 
         {/* Current User Info */}
-        {user && (
+        {user && hiveUser && (
           <div className="bg-white/5 rounded-2xl p-6 border border-white/10 mb-8">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 bg-blue-500/20 rounded-xl">
@@ -42,10 +42,11 @@ const AdminPage: React.FC = () => {
               <h2 className="text-xl font-semibold text-white">Current User</h2>
             </div>
             <div className="space-y-2 text-neutral-300">
-              <p><strong>Username:</strong> @{user.username}</p>
-              <p><strong>Auth Method:</strong> {user.authMethod === 'keychain' ? 'Hive Keychain' : 'Hivesigner'}</p>
-              {user.publicKeys?.posting && (
-                <p className="text-xs"><strong>Posting Key:</strong> {user.publicKeys.posting.substring(0, 20)}...</p>
+              <p><strong>Handle:</strong> {user.handle}</p>
+              <p><strong>Hive Username:</strong> {hiveUser.username}</p>
+              <p><strong>Auth Method:</strong> {hiveUser.authMethod === 'keychain' ? 'Hive Keychain' : 'Hivesigner'}</p>
+              {hiveUser.publicKeys?.posting && (
+                <p className="text-xs"><strong>Posting Key:</strong> {hiveUser.publicKeys.posting.substring(0, 20)}...</p>
               )}
             </div>
           </div>
