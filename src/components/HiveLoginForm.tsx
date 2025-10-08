@@ -93,7 +93,7 @@ export default function HiveLoginForm({ onSuccess, onSwitchToSignup, onClose }: 
             autoComplete="username"
           />
           <p className="mt-1 text-xs text-white/50">
-            Don't include the @ symbol
+            Don&apos;t include the @ symbol
           </p>
         </div>
 
