@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Wallet, CreditCard, ArrowUpRight, ArrowDownLeft, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { Wallet, CreditCard, ArrowUpRight, ArrowDownLeft, Eye, EyeOff, RefreshCw, TrendingUp } from 'lucide-react';
 import { useHiveAuth } from '@/lib/contexts/HiveAuthContext';
-import { getHiveWalletBalances } from '@/lib/hive/hiveUtils';
+import { getHiveWalletBalances, getHivePrices } from '@/lib/hive/hiveUtils';
 
 interface WalletBalance {
   sportsBucks: number;
@@ -27,6 +27,7 @@ export default function WalletPage() {
     delegatedHive: 0
   });
   const [loading, setLoading] = useState(true);
+  const [prices, setPrices] = useState({ hive: 0.25, hbd: 1.00 });
   const { hiveUser } = useHiveAuth();
 
   const fetchWalletBalances = async () => {
@@ -37,7 +38,12 @@ export default function WalletPage() {
 
     try {
       setLoading(true);
-      const balances = await getHiveWalletBalances(hiveUser.username);
+      const [balances, currentPrices] = await Promise.all([
+        getHiveWalletBalances(hiveUser.username),
+        getHivePrices()
+      ]);
+      
+      setPrices(currentPrices);
       setWalletBalance({
         sportsBucks: 0, // Coming soon
         arenaToken: 0, // Coming soon
@@ -218,8 +224,8 @@ export default function WalletPage() {
             </div>
           </div>
 
-          {/* Additional Hive Info Row */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          {/* Additional Hive Info Row - First Row (3 cards) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
             {/* Delegated HIVE */}
             <div className="bg-gradient-to-br from-orange-500/5 to-red-500/5 border border-orange-500/10 rounded-xl p-6">
               <div className="flex items-center justify-between mb-4">
@@ -263,7 +269,10 @@ export default function WalletPage() {
               </div>
               <p className="text-white/50 text-xs">In Savings (20% APR)</p>
             </div>
+          </div>
 
+          {/* Second Row (2 cards) - Account Value and Prices */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
             {/* Estimated Account Value */}
             <div className="bg-gradient-to-br from-purple-500/5 to-violet-500/5 border border-purple-500/10 rounded-xl p-6">
               <div className="flex items-center justify-between mb-4">
@@ -278,12 +287,55 @@ export default function WalletPage() {
                 {loading ? (
                   <div className="h-7 w-20 bg-white/10 animate-pulse rounded"></div>
                 ) : showBalances ? (
-                  `~$${((walletBalance.hive + walletBalance.hp) * 0.25 + walletBalance.hbd + walletBalance.savingsHbd).toFixed(2)}`
+                  `~$${((walletBalance.hive + walletBalance.hp - walletBalance.delegatedHive) * prices.hive + (walletBalance.hbd + walletBalance.savingsHbd) * prices.hbd).toFixed(2)}`
                 ) : (
                   '••••••'
                 )}
               </div>
               <p className="text-white/50 text-xs">Estimated USD Value</p>
+            </div>
+          </div>
+
+          {/* Third Row (2 cards) - Token Prices */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            {/* HIVE Price */}
+            <div className="bg-gradient-to-br from-yellow-500/5 to-amber-500/5 border border-yellow-500/10 rounded-xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-yellow-500/20 rounded-lg flex items-center justify-center">
+                    <TrendingUp className="w-4 h-4 text-yellow-400" />
+                  </div>
+                  <span className="text-white/80 font-semibold">HIVE Price</span>
+                </div>
+              </div>
+              <div className="text-xl font-bold text-white/90 mb-1">
+                {loading ? (
+                  <div className="h-7 w-20 bg-white/10 animate-pulse rounded"></div>
+                ) : (
+                  `$${prices.hive.toFixed(4)}`
+                )}
+              </div>
+              <p className="text-white/50 text-xs">USD per HIVE</p>
+            </div>
+
+            {/* HBD Price */}
+            <div className="bg-gradient-to-br from-emerald-500/5 to-teal-500/5 border border-emerald-500/10 rounded-xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <span className="text-white/80 font-semibold">HBD Price</span>
+                </div>
+              </div>
+              <div className="text-xl font-bold text-white/90 mb-1">
+                {loading ? (
+                  <div className="h-7 w-20 bg-white/10 animate-pulse rounded"></div>
+                ) : (
+                  `$${prices.hbd.toFixed(4)}`
+                )}
+              </div>
+              <p className="text-white/50 text-xs">USD per HBD</p>
             </div>
           </div>
         </div>

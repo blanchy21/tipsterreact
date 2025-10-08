@@ -449,6 +449,28 @@ export async function getHiveWalletBalances(username: string) {
 }
 
 /**
+ * Get current HIVE and HBD prices in USD
+ */
+export async function getHivePrices() {
+  try {
+    // Use CoinGecko API to get current prices
+    const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=hive,hive_dollar&vs_currencies=usd');
+    const data = await response.json();
+    
+    return {
+      hive: data.hive?.usd || 0.25, // Fallback to $0.25 if API fails
+      hbd: data.hive_dollar?.usd || 1.00, // HBD should be ~$1
+    };
+  } catch (error) {
+    // Fallback prices if API fails
+    return {
+      hive: 0.25,
+      hbd: 1.00,
+    };
+  }
+}
+
+/**
  * Get user metadata (profile information)
  */
 export async function getUserMetadata(username: string): Promise<HiveUserMetadata | null> {
