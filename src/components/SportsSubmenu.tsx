@@ -38,7 +38,9 @@ const sports = [
 ];
 
 export default function SportsSubmenu({ isOpen, selectedSport, onSportSelect, onClose }: SportsSubmenuProps) {
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   return (
     <div 
