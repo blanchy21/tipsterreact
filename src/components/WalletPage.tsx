@@ -12,7 +12,7 @@ interface WalletBalance {
   hbd: number;
   hp: number;
   savingsHbd: number;
-  savingsHive: number;
+  delegatedHive: number;
 }
 
 export default function WalletPage() {
@@ -24,7 +24,7 @@ export default function WalletPage() {
     hbd: 0,
     hp: 0,
     savingsHbd: 0,
-    savingsHive: 0
+    delegatedHive: 0
   });
   const [loading, setLoading] = useState(true);
   const { hiveUser } = useHiveAuth();
@@ -45,7 +45,7 @@ export default function WalletPage() {
         hbd: balances.hbd,
         hp: balances.hp,
         savingsHbd: balances.savingsHbd,
-        savingsHive: balances.savingsHive || 0
+        delegatedHive: balances.savingsHive || 0 // savingsHive is actually delegated HP
       });
     } catch (error) {
       // Error fetching wallet balances
@@ -220,26 +220,26 @@ export default function WalletPage() {
 
           {/* Additional Hive Info Row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            {/* Staked HIVE (Savings) */}
+            {/* Delegated HIVE */}
             <div className="bg-gradient-to-br from-orange-500/5 to-red-500/5 border border-orange-500/10 rounded-xl p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
-                    <span className="text-orange-400 font-bold text-sm">🔒</span>
+                    <span className="text-orange-400 font-bold text-sm">↗️</span>
                   </div>
-                  <span className="text-white/80 font-semibold">Staked HIVE</span>
+                  <span className="text-white/80 font-semibold">Delegated HIVE</span>
                 </div>
               </div>
               <div className="text-xl font-bold text-white/90 mb-1">
                 {loading ? (
                   <div className="h-7 w-20 bg-white/10 animate-pulse rounded"></div>
                 ) : showBalances ? (
-                  `${walletBalance.savingsHive.toFixed(3)} HIVE`
+                  `${walletBalance.delegatedHive.toFixed(3)} HP`
                 ) : (
                   '••••••'
                 )}
               </div>
-              <p className="text-white/50 text-xs">In Savings</p>
+              <p className="text-white/50 text-xs">Delegated Out</p>
             </div>
 
             {/* Staked HBD (Savings) */}

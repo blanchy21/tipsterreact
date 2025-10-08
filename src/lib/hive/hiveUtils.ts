@@ -408,8 +408,8 @@ export async function getHiveWalletBalances(username: string) {
     // Parse savings HBD balance
     const savingsHbdBalance = parseFloat(String(account.savings_hbd_balance).split(' ')[0] || '0');
     
-    // Parse savings HIVE balance
-    const savingsHiveBalance = parseFloat(String(account.savings_balance).split(' ')[0] || '0');
+    // Parse delegated vesting shares (VESTS) - this is delegated HP
+    const delegatedVestingShares = parseFloat(String(account.delegated_vesting_shares).split(' ')[0] || '0');
     
     // Parse vesting shares (VESTS) - this is what determines Hive Power
     const vestingShares = parseFloat(String(account.vesting_shares).split(' ')[0] || '0');
@@ -425,13 +425,14 @@ export async function getHiveWalletBalances(username: string) {
     // Calculate Hive Power (HP) from VESTS
     const hivePerVest = totalVestingFundHive / totalVestingShares;
     const hivePower = vestingShares * hivePerVest;
+    const delegatedHivePower = delegatedVestingShares * hivePerVest;
 
     return {
       hive: parseFloat(hiveBalance.toFixed(3)),
       hbd: parseFloat(hbdBalance.toFixed(3)),
       hp: parseFloat(hivePower.toFixed(3)),
       savingsHbd: parseFloat(savingsHbdBalance.toFixed(3)),
-      savingsHive: parseFloat(savingsHiveBalance.toFixed(3)),
+      savingsHive: parseFloat(delegatedHivePower.toFixed(3)), // This is delegated HP, not savings
       vestingShares: parseFloat(vestingShares.toFixed(6)),
     };
   } catch (error) {
