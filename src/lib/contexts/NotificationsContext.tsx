@@ -66,12 +66,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const savedNotifications = localStorage.getItem(`notifications_${user.username || 'guest'}`);
+    const savedNotifications = localStorage.getItem(`notifications_${user.id || 'guest'}`);
     if (savedNotifications) {
       try {
         setNotifications(JSON.parse(savedNotifications));
       } catch (error) {
-        console.error('Error loading notifications:', error);
+        // Error loading notifications
       }
     }
   }, [user]);
@@ -79,14 +79,16 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   // Save notifications to localStorage whenever they change
   useEffect(() => {
     if (user && notifications.length > 0) {
-      localStorage.setItem(`notifications_${user.username || 'guest'}`, JSON.stringify(notifications));
+      localStorage.setItem(`notifications_${user.id || 'guest'}`, JSON.stringify(notifications));
     }
   }, [notifications, user]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const addNotification = (notificationData: Omit<Notification, 'id' | 'createdAt' | 'read'>) => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
     
     const newNotification: Notification = {
       ...notificationData,
@@ -119,7 +121,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const clearAllNotifications = () => {
     setNotifications([]);
     if (user) {
-      localStorage.removeItem(`notifications_${user.username || 'guest'}`);
+      localStorage.removeItem(`notifications_${user.id || 'guest'}`);
     }
   };
 
