@@ -80,7 +80,7 @@ export function calculateHiveReputation(reputation: number): number {
  */
 export async function getHiveUserReputation(username: string): Promise<number> {
   try {
-    // Try using the API directly to get account data
+    // Try using the API directly to get account data with more fields
     const response = await fetch(`https://api.hive.blog`, {
       method: 'POST',
       headers: {
@@ -95,16 +95,20 @@ export async function getHiveUserReputation(username: string): Promise<number> {
     });
     
     const data = await response.json();
-    console.log(`Direct API response for ${username}:`, data);
+    console.log(`Direct API response for ${username}:`, JSON.stringify(data, null, 2));
     
     if (data.result && data.result.length > 0) {
       const account = data.result[0];
-      console.log(`Account from direct API:`, {
-        name: account.name,
-        reputation: account.reputation,
-        created: account.created,
-        allFields: Object.keys(account)
-      });
+      console.log(`Account from direct API:`, JSON.stringify(account, null, 2));
+      console.log(`All fields in account:`, Object.keys(account));
+      
+      // Look for any field that might contain reputation
+      const possibleRepFields = Object.keys(account).filter(key => 
+        key.toLowerCase().includes('rep') || 
+        key.toLowerCase().includes('score') ||
+        key.toLowerCase().includes('rank')
+      );
+      console.log(`Possible reputation fields:`, possibleRepFields);
       
       const rawReputation = account.reputation || 0;
       console.log(`Raw reputation from direct API for ${username}:`, rawReputation);
@@ -124,6 +128,39 @@ export async function getHiveUserReputation(username: string): Promise<number> {
       const calculatedReputation = calculateHiveReputation(Number(rawReputation));
       console.log(`Calculated reputation for ${username}:`, calculatedReputation);
       return calculatedReputation;
+    }
+    
+    // If no reputation found, try alternative API method
+    console.log(`No reputation found, trying alternative API method...`);
+    const altResponse = await fetch(`https://api.hive.blog`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        method: 'condenser_api.get_account',
+        params: [username],
+        id: 2
+      })
+    });
+    
+    const altData = await altResponse.json();
+    console.log(`Alternative API response for ${username}:`, JSON.stringify(altData, null, 2));
+    
+    if (altData.result) {
+      const altAccount = altData.result;
+      console.log(`Alternative account data:`, JSON.stringify(altAccount, null, 2));
+      console.log(`Alternative account fields:`, Object.keys(altAccount));
+      
+      const altReputation = altAccount.reputation || altAccount.rep || 0;
+      console.log(`Alternative reputation for ${username}:`, altReputation);
+      
+      if (altReputation !== 0) {
+        const calculatedReputation = calculateHiveReputation(Number(altReputation));
+        console.log(`Calculated reputation from alternative API for ${username}:`, calculatedReputation);
+        return calculatedReputation;
+      }
     }
     
     console.log(`No account found in direct API for ${username}`);
