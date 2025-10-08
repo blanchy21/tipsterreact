@@ -86,7 +86,7 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
         username,
         authMethod,
         publicKeys: {
-          posting: account.posting.key_auths[0][0],
+          posting: account.posting.key_auths[0][0].toString(),
         },
         metadata: metadata || undefined,
       };
