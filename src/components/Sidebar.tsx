@@ -173,7 +173,7 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
                 <div className="w-7 h-7 rounded-full bg-yellow-500 border-2 border-white flex items-center justify-center">
                   <span className="text-sm font-bold text-white">100</span>
                 </div>
-                <span className="text-base font-medium text-white">LEO</span>
+                <span className="text-base font-medium text-white">SB</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center">
