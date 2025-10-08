@@ -25,6 +25,7 @@ interface HiveAuthContextType {
   signInWithHivesigner: () => Promise<void>;
   signOut: () => Promise<void>;
   isKeychainInstalled: boolean;
+  refreshReputation: () => Promise<void>;
 }
 
 const HiveAuthContext = createContext<HiveAuthContextType>({
@@ -35,6 +36,7 @@ const HiveAuthContext = createContext<HiveAuthContextType>({
   signInWithHivesigner: async () => {},
   signOut: async () => {},
   isKeychainInstalled: false,
+  refreshReputation: async () => {},
 });
 
 export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
@@ -198,6 +200,22 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const refreshReputation = async () => {
+    if (!hiveUser?.username) {
+      return;
+    }
+    
+    try {
+      console.log('Refreshing reputation for:', hiveUser.username);
+      const reputation = await getHiveUserReputation(hiveUser.username);
+      console.log('Refreshed reputation:', reputation);
+      
+      setHiveUser(prev => prev ? { ...prev, reputation } : null);
+    } catch (error) {
+      console.error('Error refreshing reputation:', error);
+    }
+  };
+
   return (
     <HiveAuthContext.Provider value={{ 
       user,
@@ -207,6 +225,7 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
       signInWithHivesigner,
       signOut: signOutUser,
       isKeychainInstalled,
+      refreshReputation,
     }}>
       {children}
     </HiveAuthContext.Provider>

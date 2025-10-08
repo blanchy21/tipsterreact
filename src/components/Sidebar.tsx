@@ -54,7 +54,7 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
   const submenuRef = useRef<HTMLDivElement>(null);
   const { unreadCount } = useNotifications();
   const { user, signOut } = useAuth();
-  const { hiveUser } = useHiveAuth();
+  const { hiveUser, refreshReputation } = useHiveAuth();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -197,6 +197,15 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
                     <span className="text-sm font-bold text-white">+</span>
                   </div>
                   <span className="text-base text-gray-300">Add account</span>
+                </button>
+                <button 
+                  onClick={refreshReputation}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-blue-900/30 transition-colors"
+                >
+                  <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center">
+                    <span className="text-sm font-bold text-white">↻</span>
+                  </div>
+                  <span className="text-base text-blue-400">Refresh Reputation</span>
                 </button>
                 <button 
                   onClick={signOut}
