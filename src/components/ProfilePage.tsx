@@ -123,7 +123,7 @@ export default function ProfilePage() {
     <div className="flex-1 overflow-y-auto bg-[#0A0A14]">
       <div className="flex">
         {/* Main Content */}
-        <div className="flex-1 max-w-4xl mx-auto">
+        <div className="flex-1 max-w-6xl mx-auto">
           {/* Header */}
           <div className="flex items-center gap-4 p-6 border-b border-white/10">
             <button className="p-2 hover:bg-white/10 rounded-full transition-colors">

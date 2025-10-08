@@ -29,7 +29,7 @@ export default function RightSidebar({
         "transition duration-700",
         isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
       ].join(' ')}
-      style={{ width: '340px' }}
+      style={{ width: '400px' }}
     >
       <FixturesCard />
       <FollowingCard list={following} onToggle={() => {}} onNavigateToProfile={onNavigateToProfile} />
