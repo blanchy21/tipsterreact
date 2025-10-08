@@ -380,6 +380,62 @@ export async function getHiveUserReputation(username: string): Promise<number> {
 }
 
 /**
+ * Get user wallet balances from Hive account
+ */
+export async function getHiveWalletBalances(username: string) {
+  try {
+    const account = await getHiveAccount(username);
+    if (!account) {
+      return {
+        hive: 0,
+        hbd: 0,
+        hp: 0,
+        savingsHbd: 0,
+        vestingShares: 0,
+      };
+    }
+
+    // Parse HIVE balance (e.g., "1.781 HIVE" -> 1.781)
+    const hiveBalance = parseFloat(account.balance.split(' ')[0] || '0');
+    
+    // Parse HBD balance (e.g., "0.170 HBD" -> 0.170)
+    const hbdBalance = parseFloat(account.hbd_balance.split(' ')[0] || '0');
+    
+    // Parse savings HBD balance
+    const savingsHbdBalance = parseFloat(account.savings_hbd_balance.split(' ')[0] || '0');
+    
+    // Parse vesting shares (VESTS) - this is what determines Hive Power
+    const vestingShares = parseFloat(account.vesting_shares.split(' ')[0] || '0');
+    
+    // Get global properties to convert VESTS to HP
+    const globalProps = await client.database.getDynamicGlobalProperties();
+    const totalVestingShares = parseFloat(globalProps.total_vesting_shares.split(' ')[0] || '1');
+    const totalVestingFundHive = parseFloat(globalProps.total_vesting_fund_hive.split(' ')[0] || '1');
+    
+    // Calculate Hive Power (HP) from VESTS
+    const hivePerVest = totalVestingFundHive / totalVestingShares;
+    const hivePower = vestingShares * hivePerVest;
+
+    return {
+      hive: parseFloat(hiveBalance.toFixed(3)),
+      hbd: parseFloat(hbdBalance.toFixed(3)),
+      hp: parseFloat(hivePower.toFixed(3)),
+      savingsHbd: parseFloat(savingsHbdBalance.toFixed(3)),
+      vestingShares: parseFloat(vestingShares.toFixed(6)),
+    };
+  } catch (error) {
+    console.error('Error fetching wallet balances:', error);
+    return {
+      hive: 0,
+      hbd: 0,
+      hp: 0,
+      savingsHbd: 0,
+      vestingShares: 0,
+    };
+  }
+}
+
+/**
  * Get user metadata (profile information)
  */
 export async function getUserMetadata(username: string): Promise<HiveUserMetadata | null> {

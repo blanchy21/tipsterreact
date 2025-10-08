@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Wallet, CreditCard, ArrowUpRight, ArrowDownLeft, Eye, EyeOff } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Wallet, CreditCard, ArrowUpRight, ArrowDownLeft, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { useHiveAuth } from '@/lib/contexts/HiveAuthContext';
+import { getHiveWalletBalances } from '@/lib/hive/hiveUtils';
 
 interface WalletBalance {
   sportsBucks: number;
@@ -9,17 +11,49 @@ interface WalletBalance {
   hive: number;
   hbd: number;
   hp: number;
+  savingsHbd: number;
 }
 
 export default function WalletPage() {
   const [showBalances, setShowBalances] = useState(true);
-  const [walletBalance] = useState<WalletBalance>({
-    sportsBucks: 5420.50,
-    arenaToken: 1250.25,
-    hive: 1250.75,
-    hbd: 850.25,
-    hp: 15000
+  const [walletBalance, setWalletBalance] = useState<WalletBalance>({
+    sportsBucks: 0,
+    arenaToken: 0,
+    hive: 0,
+    hbd: 0,
+    hp: 0,
+    savingsHbd: 0
   });
+  const [loading, setLoading] = useState(true);
+  const { hiveUser } = useHiveAuth();
+
+  const fetchWalletBalances = async () => {
+    if (!hiveUser?.username) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const balances = await getHiveWalletBalances(hiveUser.username);
+      setWalletBalance({
+        sportsBucks: 0, // Coming soon
+        arenaToken: 0, // Coming soon
+        hive: balances.hive,
+        hbd: balances.hbd,
+        hp: balances.hp,
+        savingsHbd: balances.savingsHbd
+      });
+    } catch (error) {
+      console.error('Error fetching wallet balances:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWalletBalances();
+  }, [hiveUser?.username]);
 
   return (
     <div className="flex-1 overflow-y-auto bg-[#0A0A14]">
@@ -32,19 +66,32 @@ export default function WalletPage() {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-white">Sports Arena Wallet</h1>
-              <p className="text-white/60 text-sm">Manage your Sports Arena and Hive blockchain assets</p>
+              <p className="text-white/60 text-sm">
+                {hiveUser?.username ? `@${hiveUser.username} - Hive blockchain assets` : 'Manage your Sports Arena and Hive blockchain assets'}
+              </p>
             </div>
           </div>
           
-          <button
-            onClick={() => setShowBalances(!showBalances)}
-            className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
-          >
-            {showBalances ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            <span className="text-white/70 text-sm">
-              {showBalances ? 'Hide' : 'Show'} Balances
-            </span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={fetchWalletBalances}
+              disabled={loading}
+              className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span className="text-white/70 text-sm">Refresh</span>
+            </button>
+            
+            <button
+              onClick={() => setShowBalances(!showBalances)}
+              className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+            >
+              {showBalances ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              <span className="text-white/70 text-sm">
+                {showBalances ? 'Hide' : 'Show'} Balances
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Sports Arena Tokens */}
@@ -66,9 +113,9 @@ export default function WalletPage() {
                 <CreditCard className="w-5 h-5 text-violet-400" />
               </div>
               <div className="text-2xl font-bold text-white mb-1">
-                {showBalances ? walletBalance.sportsBucks.toLocaleString() : '••••••'}
+                {showBalances ? '0.00 SB' : '••••••'}
               </div>
-              <p className="text-white/60 text-sm">Layer 2 Token</p>
+              <p className="text-white/60 text-sm">Coming Soon</p>
             </div>
 
             {/* Arena Token Balance */}
@@ -83,9 +130,9 @@ export default function WalletPage() {
                 <CreditCard className="w-5 h-5 text-blue-400" />
               </div>
               <div className="text-2xl font-bold text-white mb-1">
-                {showBalances ? walletBalance.arenaToken.toLocaleString() : '••••••'}
+                {showBalances ? '0.00 AT' : '••••••'}
               </div>
-              <p className="text-white/60 text-sm">Governance Token</p>
+              <p className="text-white/60 text-sm">Coming Soon</p>
             </div>
           </div>
         </div>
@@ -109,7 +156,13 @@ export default function WalletPage() {
                 <CreditCard className="w-5 h-5 text-orange-400" />
               </div>
               <div className="text-2xl font-bold text-white mb-1">
-                {showBalances ? walletBalance.hive.toLocaleString() : '••••••'}
+                {loading ? (
+                  <div className="h-8 w-24 bg-white/10 animate-pulse rounded"></div>
+                ) : showBalances ? (
+                  `${walletBalance.hive.toFixed(3)} HIVE`
+                ) : (
+                  '••••••'
+                )}
               </div>
               <p className="text-white/60 text-sm">Liquid Balance</p>
             </div>
@@ -126,7 +179,13 @@ export default function WalletPage() {
                 <CreditCard className="w-5 h-5 text-green-400" />
               </div>
               <div className="text-2xl font-bold text-white mb-1">
-                {showBalances ? walletBalance.hbd.toLocaleString() : '••••••'}
+                {loading ? (
+                  <div className="h-8 w-24 bg-white/10 animate-pulse rounded"></div>
+                ) : showBalances ? (
+                  `${walletBalance.hbd.toFixed(3)} HBD`
+                ) : (
+                  '••••••'
+                )}
               </div>
               <p className="text-white/60 text-sm">Stablecoin</p>
             </div>
@@ -143,7 +202,13 @@ export default function WalletPage() {
                 <CreditCard className="w-5 h-5 text-purple-400" />
               </div>
               <div className="text-2xl font-bold text-white mb-1">
-                {showBalances ? walletBalance.hp.toLocaleString() : '••••••'}
+                {loading ? (
+                  <div className="h-8 w-24 bg-white/10 animate-pulse rounded"></div>
+                ) : showBalances ? (
+                  `${walletBalance.hp.toLocaleString()} HP`
+                ) : (
+                  '••••••'
+                )}
               </div>
               <p className="text-white/60 text-sm">Hive Power</p>
             </div>
