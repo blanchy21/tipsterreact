@@ -2,6 +2,7 @@
 
 import React, { createContext, useEffect, useState } from "react";
 import { HiveUser } from "../hive/types";
+import { User } from "../types";
 import { 
   isHiveKeychainInstalled, 
   getHiveKeychain,
@@ -13,9 +14,11 @@ import {
   signMessageKeychain,
   verifyUsername 
 } from "../hive/hiveUtils";
+import { hiveUserToAppUser } from "../hive/hiveAdapter";
 
 interface HiveAuthContextType {
-  user: HiveUser | null;
+  user: User | null; // Use app's User type for compatibility
+  hiveUser: HiveUser | null; // Keep original Hive user for blockchain operations
   loading: boolean;
   signInWithKeychain: (username: string) => Promise<void>;
   signInWithHivesigner: () => Promise<void>;
@@ -25,6 +28,7 @@ interface HiveAuthContextType {
 
 const HiveAuthContext = createContext<HiveAuthContextType>({
   user: null,
+  hiveUser: null,
   loading: true,
   signInWithKeychain: async () => {},
   signInWithHivesigner: async () => {},
@@ -33,7 +37,8 @@ const HiveAuthContext = createContext<HiveAuthContextType>({
 });
 
 export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<HiveUser | null>(null);
+  const [hiveUser, setHiveUser] = useState<HiveUser | null>(null);
+  const [user, setUser] = useState<User | null>(null); // App User format
   const [loading, setLoading] = useState(true);
   const [isKeychainInstalled, setIsKeychainInstalled] = useState(false);
 
@@ -77,7 +82,7 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
 
       const metadata = await getUserMetadata(username);
       
-      const hiveUser: HiveUser = {
+      const newHiveUser: HiveUser = {
         username,
         authMethod,
         publicKeys: {
@@ -86,8 +91,12 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
         metadata: metadata || undefined,
       };
 
-      setUser(hiveUser);
-      localStorage.setItem('hive_user', JSON.stringify(hiveUser));
+      // Convert to app User format
+      const appUser = hiveUserToAppUser(newHiveUser, metadata);
+
+      setHiveUser(newHiveUser);
+      setUser(appUser);
+      localStorage.setItem('hive_user', JSON.stringify(newHiveUser));
       setLoading(false);
     } catch (error) {
       console.error('Error verifying user:', error);
@@ -175,6 +184,7 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
   const signOutUser = async () => {
     try {
       setUser(null);
+      setHiveUser(null);
       localStorage.removeItem('hive_user');
       console.log('User signed out successfully');
     } catch (error) {
@@ -185,7 +195,8 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <HiveAuthContext.Provider value={{ 
-      user, 
+      user,
+      hiveUser, 
       loading, 
       signInWithKeychain,
       signInWithHivesigner,

@@ -55,8 +55,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
 
           {/* Content */}
           <div className="pt-4">
-            <HiveLoginForm />
-          </div>
+            <HiveLoginForm onClose={onClose} />
         </div>
       </div>
     </div>

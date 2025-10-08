@@ -3,7 +3,13 @@
 import { useState } from 'react';
 import { useHiveAuth } from '@/lib/hooks/useHiveAuth';
 
-export default function HiveLoginForm() {
+interface HiveLoginFormProps {
+  onSuccess?: () => void;
+  onSwitchToSignup?: () => void;
+  onClose?: () => void;
+}
+
+export default function HiveLoginForm({ onSuccess, onSwitchToSignup, onClose }: HiveLoginFormProps = {}) {
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -28,9 +34,15 @@ export default function HiveLoginForm() {
 
     try {
       await signInWithKeychain(username.trim().toLowerCase());
+      // Success! Close modal and trigger callback
+      if (onSuccess) {
+        onSuccess();
+      }
+      if (onClose) {
+        onClose();
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to sign in with Hive Keychain');
-    } finally {
       setIsLoading(false);
     }
   };
@@ -55,8 +67,9 @@ export default function HiveLoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto p-6 bg-white/5 rounded-lg border border-white/10">
-      <h2 className="text-2xl font-bold text-white mb-6">Sign in with Hive</h2>
+    <div className="w-full">
+      <h2 className="text-2xl font-bold text-white mb-2">Welcome Back</h2>
+      <p className="text-white/60 mb-6">Sign in to Sports Arena with your Hive account</p>
 
       {error && (
         <div className="mb-4 p-4 bg-red-500/10 border border-red-500/50 rounded-lg">
@@ -102,7 +115,7 @@ export default function HiveLoginForm() {
         <button
           type="submit"
           disabled={isLoading || !isKeychainInstalled}
-          className="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-6 rounded-lg font-semibold hover:from-red-500 hover:to-red-600 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-violet-500 hover:to-fuchsia-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {isLoading ? (
             <>
@@ -166,6 +179,21 @@ export default function HiveLoginForm() {
           </a>
         </p>
       </div>
+
+      {/* Switch to Signup (if available) */}
+      {onSwitchToSignup && (
+        <div className="mt-6 text-center">
+          <p className="text-white/60 text-sm">
+            Don&apos;t have a Hive account?{' '}
+            <button
+              onClick={onSwitchToSignup}
+              className="text-violet-400 hover:text-violet-300 font-medium"
+            >
+              Create one here
+            </button>
+          </p>
+        </div>
+      )}
     </div>
   );
 }
