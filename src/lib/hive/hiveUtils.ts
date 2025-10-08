@@ -38,7 +38,9 @@ export async function getHiveAccount(username: string) {
  * Calculate Hive reputation score from raw reputation value
  */
 export function calculateHiveReputation(reputation: number): number {
-  if (reputation === 0) return 25;
+  if (reputation === 0) {
+    return 25;
+  }
   
   const rep = String(reputation);
   const neg = rep.charAt(0) === '-';
@@ -70,7 +72,7 @@ export async function getHiveUserReputation(username: string): Promise<number> {
     }
     
     const rawReputation = account.reputation || 0;
-    return calculateHiveReputation(rawReputation);
+    return calculateHiveReputation(Number(rawReputation));
   } catch (error) {
     console.error('Error fetching user reputation:', error);
     return 25; // Default reputation on error

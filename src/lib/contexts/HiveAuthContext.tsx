@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { HiveUser } from "../hive/types";
 import { User } from "../types";
 import { 
@@ -212,4 +212,12 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export { HiveAuthContext };
+
+export const useHiveAuth = () => {
+  const context = useContext(HiveAuthContext);
+  if (!context) {
+    throw new Error('useHiveAuth must be used within a HiveAuthProvider');
+  }
+  return context;
+};
 
