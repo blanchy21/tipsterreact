@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Notification, NotificationSettings } from "../types";
-import { useAuth } from "../hooks/useAuth";
+import { useAuth } from "@/lib/hooks/useAuth";
 
 interface NotificationsContextType {
   notifications: Notification[];
