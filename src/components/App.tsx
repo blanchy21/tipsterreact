@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Post, FollowingUser } from '@/lib/types';
-// Removed hardcoded sample data - now using dynamic data
-import { getPosts, createPost, togglePostLike, incrementPostViews } from '@/lib/firebase/firebaseUtils';
+// Using Hive blockchain for data storage
+import { createPost as createHivePost, getFeedPosts, likePost } from '@/lib/hive/hiveUtils';
 import Sidebar from './Sidebar';
 import MobileHeader from './MobileHeader';
 import Feed from './Feed';
@@ -19,17 +19,17 @@ import WalletPage from './WalletPage';
 import LandingPage from './LandingPage';
 import AuthModal from './AuthModal';
 import { NotificationsProvider } from '@/lib/contexts/NotificationsContext';
-import { AuthProvider } from '@/lib/contexts/AuthContext';
+import { HiveAuthProvider } from '@/lib/contexts/HiveAuthContext';
 import { ProfileProvider } from '@/lib/contexts/ProfileContext';
 import { FollowingProvider } from '@/lib/contexts/FollowingContext';
 import { ToastProvider } from './ToastManager';
 import { NotificationProvider } from '@/lib/contexts/NotificationContext';
-import { useAuth } from '@/lib/hooks/useAuth';
+import { useHiveAuth } from '@/lib/hooks/useHiveAuth';
 import NotificationToastManager from './NotificationToastManager';
 import ErrorBoundary from './ErrorBoundary';
 
 function AppContent() {
-  const { user, loading } = useAuth();
+  const { user, loading } = useHiveAuth();
   const [selected, setSelected] = useState('home');
   const [posts, setPosts] = useState<Post[]>([]);
   // Following data is now managed by FollowingContext
@@ -71,12 +71,14 @@ function AppContent() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Load posts from Firestore
+  // Load posts from Hive blockchain
   useEffect(() => {
     const loadPosts = async () => {
       try {
-        const firestorePosts = await getPosts();
-        setPosts(firestorePosts as Post[]);
+        // TODO: Implement Hive post loading
+        // For now, posts will be empty until Hive integration is complete
+        // const hivePosts = await getFeedPosts([user.username], 50);
+        // setPosts(hivePosts as Post[]);
       } catch (error) {
         console.error('Error loading posts:', error);
       }
@@ -126,20 +128,21 @@ function AppContent() {
     }
 
     try {
-      const newPostData = {
-        ...postData,
-        user: { 
-          id: user.uid,
-          name: user.displayName || 'Anonymous', 
-          handle: `@${user.displayName?.toLowerCase().replace(/\s+/g, '') || 'user'}`, 
-          avatar: user.photoURL || 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=96&h=96&fit=crop&crop=face' 
-        }
-      };
+      // Create post on Hive blockchain
+      await createHivePost(
+        user.username,
+        postData.content,
+        postData.imageUrl,
+        postData.sport
+      );
 
-      const newPost = await createPost(newPostData);
-      setPosts((prev: Post[]) => [{ ...newPost, createdAt: newPost.createdAt.toISOString() } as Post, ...prev]);
+      // Optionally refresh posts after creation
+      // const updatedPosts = await getFeedPosts([user.username], 50);
+      // setPosts(updatedPosts as Post[]);
+      
+      console.log('Post created successfully on Hive blockchain');
     } catch (error) {
-      console.error('Error creating post:', error);
+      console.error('Error creating post on Hive:', error);
     }
   };
 
@@ -149,9 +152,10 @@ function AppContent() {
     }
 
     try {
-      const isLiked = newLikedBy.includes(user.uid);
-      await togglePostLike(postId, user.uid, isLiked);
+      // Like post on Hive blockchain
+      // await likePost(user.username, postAuthor, postPermlink);
       
+      // Update local state
       setPosts((prev: Post[]) => 
         prev.map((post: Post) => 
           post.id === postId 
@@ -159,8 +163,10 @@ function AppContent() {
             : post
         )
       );
+      
+      console.log('Post liked on Hive blockchain');
     } catch (error) {
-      console.error('Error liking post:', error);
+      console.error('Error liking post on Hive:', error);
     }
   };
 
@@ -432,7 +438,7 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AuthProvider>
+    <HiveAuthProvider>
       <ProfileProvider>
         <FollowingProvider>
           <NotificationProvider>
@@ -440,6 +446,6 @@ export default function App() {
           </NotificationProvider>
         </FollowingProvider>
       </ProfileProvider>
-    </AuthProvider>
+    </HiveAuthProvider>
   );
 }

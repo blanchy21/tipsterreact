@@ -95,12 +95,10 @@ export class HandleValidator {
 
   /**
    * Check if handle is available
+   * TODO: Implement Hive blockchain handle checking
    */
   static async checkHandleAvailability(handle: string, currentUserId?: string): Promise<HandleValidationResult> {
     try {
-      // Import Firebase functions dynamically to avoid SSR issues
-      const { getDocuments } = await import('./firebase/firebaseUtils');
-      
       const cleanHandle = handle.replace(/^@/, '').toLowerCase();
       
       // First validate the format
@@ -109,21 +107,8 @@ export class HandleValidator {
         return formatValidation;
       }
 
-      // Check if handle is already taken
-      const users = await getDocuments('users');
-      const existingUser = users.find((user: any) => {
-        const userHandle = (user.handle || '').replace(/^@/, '').toLowerCase();
-        return userHandle === cleanHandle && user.id !== currentUserId;
-      });
-
-      if (existingUser) {
-        return {
-          isValid: false,
-          error: 'This handle is already taken',
-          suggestions: this.generateSuggestions(cleanHandle)
-        };
-      }
-
+      // TODO: Check if handle is already taken on Hive blockchain
+      // For now, just validate format
       return { isValid: true };
     } catch (error) {
       console.error('Error checking handle availability:', error);
@@ -136,53 +121,12 @@ export class HandleValidator {
 
   /**
    * Check if user can change their handle
+   * TODO: Implement with Hive blockchain
    */
   static async canChangeHandle(userId: string, newHandle: string): Promise<HandleChangeResult> {
     try {
-      // Import Firebase functions dynamically
-      const { getDocuments } = await import('./firebase/firebaseUtils');
+      // TODO: Get user's current profile from Hive blockchain
       
-      // Get user's current profile
-      const users = await getDocuments('users');
-      const currentUser = users.find((user: any) => user.id === userId) as any;
-      
-      if (!currentUser) {
-        return {
-          success: false,
-          error: 'User not found',
-          canChange: false
-        };
-      }
-
-      // Check if handle is the same
-      const currentHandle = (currentUser.handle || '').replace(/^@/, '').toLowerCase();
-      const newCleanHandle = newHandle.replace(/^@/, '').toLowerCase();
-      
-      if (currentHandle === newCleanHandle) {
-        return {
-          success: true,
-          canChange: false,
-          error: 'This is already your current handle'
-        };
-      }
-
-      // Check cooldown period
-      const lastHandleChange = currentUser.lastHandleChange;
-      if (lastHandleChange) {
-        const timeSinceLastChange = Date.now() - new Date(lastHandleChange).getTime();
-        if (timeSinceLastChange < this.COOLDOWN_DURATION) {
-          const remainingTime = this.COOLDOWN_DURATION - timeSinceLastChange;
-          const hoursRemaining = Math.ceil(remainingTime / (60 * 60 * 1000));
-          
-          return {
-            success: false,
-            canChange: false,
-            error: `You can only change your handle once every 24 hours. ${hoursRemaining} hours remaining.`,
-            cooldownRemaining: remainingTime
-          };
-        }
-      }
-
       // Check handle availability
       const availabilityCheck = await this.checkHandleAvailability(newHandle, userId);
       if (!availabilityCheck.isValid) {

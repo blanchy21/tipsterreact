@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import LoginForm from './LoginForm';
-import SignupForm from './SignupForm';
+import HiveLoginForm from './HiveLoginForm';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -29,7 +28,9 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -53,17 +54,9 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
           </button>
 
           {/* Content */}
-          {mode === 'login' ? (
-            <LoginForm 
-              onSwitchToSignup={() => setMode('signup')} 
-              onClose={onClose}
-            />
-          ) : (
-            <SignupForm 
-              onSwitchToLogin={() => setMode('login')} 
-              onClose={onClose}
-            />
-          )}
+          <div className="pt-4">
+            <HiveLoginForm />
+          </div>
         </div>
       </div>
     </div>
