@@ -80,6 +80,48 @@ export function calculateHiveReputation(reputation: number): number {
  */
 export async function getHiveUserReputation(username: string): Promise<number> {
   try {
+    // First, let's use the dhive client to see what we get
+    console.log(`===== REPUTATION DEBUGGING FOR ${username} =====`);
+    
+    try {
+      const account = await getHiveAccount(username);
+      if (account) {
+        console.log(`dhive account object keys:`, Object.keys(account));
+        console.log(`dhive account.reputation:`, account.reputation);
+        console.log(`dhive account.reputation type:`, typeof account.reputation);
+        
+        // Check if reputation is a string that needs to be parsed
+        if (account.reputation && typeof account.reputation === 'string') {
+          console.log(`Reputation is a string, trying to parse:`, account.reputation);
+          const parsedRep = parseInt(account.reputation);
+          console.log(`Parsed reputation:`, parsedRep);
+          
+          if (parsedRep !== 0 && !isNaN(parsedRep)) {
+            const calculated = calculateHiveReputation(parsedRep);
+            console.log(`Calculated from parsed string:`, calculated);
+            return calculated;
+          }
+        }
+        
+        // Check if it's a number type
+        if (account.reputation && typeof account.reputation === 'number') {
+          console.log(`Reputation is a number:`, account.reputation);
+          if (account.reputation !== 0) {
+            const calculated = calculateHiveReputation(account.reputation);
+            console.log(`Calculated from number:`, calculated);
+            return calculated;
+          }
+        }
+        
+        // Check if reputation exists as an object
+        if (account.reputation && typeof account.reputation === 'object') {
+          console.log(`Reputation is an object:`, JSON.stringify(account.reputation));
+        }
+      }
+    } catch (error) {
+      console.log(`dhive client error:`, error);
+    }
+    
     // Try to get reputation from a third-party service that calculates it
     try {
       // Use a different API endpoint that might have reputation data
@@ -98,6 +140,23 @@ export async function getHiveUserReputation(username: string): Promise<number> {
       
       const repData = await repResponse.json();
       console.log(`Account API response for ${username}:`, repData);
+      
+      // Log the full account object to see all fields
+      if (repData.result) {
+        console.log(`Full account object:`, JSON.stringify(repData.result, null, 2));
+        console.log(`All account fields:`, Object.keys(repData.result));
+        
+        // Search for any field with 'rep' in the name
+        const repFields = Object.keys(repData.result).filter(key => 
+          key.toLowerCase().includes('rep')
+        );
+        console.log(`Fields containing 'rep':`, repFields);
+        
+        // Log the values of all rep-related fields
+        repFields.forEach(field => {
+          console.log(`${field}:`, repData.result[field]);
+        });
+      }
       
       if (repData.result && repData.result.reputation !== undefined) {
         const rawRep = repData.result.reputation;
