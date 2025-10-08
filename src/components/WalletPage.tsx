@@ -12,6 +12,7 @@ interface WalletBalance {
   hbd: number;
   hp: number;
   savingsHbd: number;
+  savingsHive: number;
 }
 
 export default function WalletPage() {
@@ -22,7 +23,8 @@ export default function WalletPage() {
     hive: 0,
     hbd: 0,
     hp: 0,
-    savingsHbd: 0
+    savingsHbd: 0,
+    savingsHive: 0
   });
   const [loading, setLoading] = useState(true);
   const { hiveUser } = useHiveAuth();
@@ -42,10 +44,11 @@ export default function WalletPage() {
         hive: balances.hive,
         hbd: balances.hbd,
         hp: balances.hp,
-        savingsHbd: balances.savingsHbd
+        savingsHbd: balances.savingsHbd,
+        savingsHive: balances.savingsHive || 0
       });
     } catch (error) {
-      console.error('Error fetching wallet balances:', error);
+      // Error fetching wallet balances
     } finally {
       setLoading(false);
     }
@@ -53,6 +56,7 @@ export default function WalletPage() {
 
   useEffect(() => {
     fetchWalletBalances();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hiveUser?.username]);
 
   return (
@@ -211,6 +215,75 @@ export default function WalletPage() {
                 )}
               </div>
               <p className="text-white/60 text-sm">Hive Power</p>
+            </div>
+          </div>
+
+          {/* Additional Hive Info Row */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {/* Staked HIVE (Savings) */}
+            <div className="bg-gradient-to-br from-orange-500/5 to-red-500/5 border border-orange-500/10 rounded-xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                    <span className="text-orange-400 font-bold text-sm">🔒</span>
+                  </div>
+                  <span className="text-white/80 font-semibold">Staked HIVE</span>
+                </div>
+              </div>
+              <div className="text-xl font-bold text-white/90 mb-1">
+                {loading ? (
+                  <div className="h-7 w-20 bg-white/10 animate-pulse rounded"></div>
+                ) : showBalances ? (
+                  `${walletBalance.savingsHive.toFixed(3)} HIVE`
+                ) : (
+                  '••••••'
+                )}
+              </div>
+              <p className="text-white/50 text-xs">In Savings</p>
+            </div>
+
+            {/* Staked HBD (Savings) */}
+            <div className="bg-gradient-to-br from-green-500/5 to-emerald-500/5 border border-green-500/10 rounded-xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
+                    <span className="text-green-400 font-bold text-sm">🔒</span>
+                  </div>
+                  <span className="text-white/80 font-semibold">Staked HBD</span>
+                </div>
+              </div>
+              <div className="text-xl font-bold text-white/90 mb-1">
+                {loading ? (
+                  <div className="h-7 w-20 bg-white/10 animate-pulse rounded"></div>
+                ) : showBalances ? (
+                  `${walletBalance.savingsHbd.toFixed(3)} HBD`
+                ) : (
+                  '••••••'
+                )}
+              </div>
+              <p className="text-white/50 text-xs">In Savings (20% APR)</p>
+            </div>
+
+            {/* Estimated Account Value */}
+            <div className="bg-gradient-to-br from-purple-500/5 to-violet-500/5 border border-purple-500/10 rounded-xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                    <span className="text-purple-400 font-bold text-sm">💰</span>
+                  </div>
+                  <span className="text-white/80 font-semibold">Account Value</span>
+                </div>
+              </div>
+              <div className="text-xl font-bold text-white/90 mb-1">
+                {loading ? (
+                  <div className="h-7 w-20 bg-white/10 animate-pulse rounded"></div>
+                ) : showBalances ? (
+                  `~$${((walletBalance.hive + walletBalance.hp) * 0.25 + walletBalance.hbd + walletBalance.savingsHbd).toFixed(2)}`
+                ) : (
+                  '••••••'
+                )}
+              </div>
+              <p className="text-white/50 text-xs">Estimated USD Value</p>
             </div>
           </div>
         </div>

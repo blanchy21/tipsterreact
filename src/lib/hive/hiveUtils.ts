@@ -361,9 +361,13 @@ export async function getHiveUserReputation(username: string): Promise<number> {
         });
         
         // Simple estimation based on activity
-        if (postCount > 1000 || curationRewards > 1000000 || postingRewards > 1000000) {
-          const estimatedReputation = Math.min(74, Math.max(25, 25 + Math.floor(postCount / 200)));
-          console.log(`Estimated reputation for ${username}:`, estimatedReputation);
+        const postCountNum = Number(postCount);
+        const curationRewardsNum = Number(curationRewards);
+        const postingRewardsNum = Number(postingRewards);
+        
+        if (postCountNum > 1000 || curationRewardsNum > 1000000 || postingRewardsNum > 1000000) {
+          const estimatedReputation = Math.min(74, Math.max(25, 25 + Math.floor(postCountNum / 200)));
+          // Estimated reputation based on account activity
           return estimatedReputation;
         }
       }
@@ -396,21 +400,27 @@ export async function getHiveWalletBalances(username: string) {
     }
 
     // Parse HIVE balance (e.g., "1.781 HIVE" -> 1.781)
-    const hiveBalance = parseFloat(account.balance.split(' ')[0] || '0');
+    const hiveBalance = parseFloat(String(account.balance).split(' ')[0] || '0');
     
     // Parse HBD balance (e.g., "0.170 HBD" -> 0.170)
-    const hbdBalance = parseFloat(account.hbd_balance.split(' ')[0] || '0');
+    const hbdBalance = parseFloat(String(account.hbd_balance).split(' ')[0] || '0');
     
     // Parse savings HBD balance
-    const savingsHbdBalance = parseFloat(account.savings_hbd_balance.split(' ')[0] || '0');
+    const savingsHbdBalance = parseFloat(String(account.savings_hbd_balance).split(' ')[0] || '0');
+    
+    // Parse savings HIVE balance
+    const savingsHiveBalance = parseFloat(String(account.savings_balance).split(' ')[0] || '0');
     
     // Parse vesting shares (VESTS) - this is what determines Hive Power
-    const vestingShares = parseFloat(account.vesting_shares.split(' ')[0] || '0');
+    const vestingShares = parseFloat(String(account.vesting_shares).split(' ')[0] || '0');
     
     // Get global properties to convert VESTS to HP
+    if (!client) {
+      throw new Error('Hive client not initialized');
+    }
     const globalProps = await client.database.getDynamicGlobalProperties();
-    const totalVestingShares = parseFloat(globalProps.total_vesting_shares.split(' ')[0] || '1');
-    const totalVestingFundHive = parseFloat(globalProps.total_vesting_fund_hive.split(' ')[0] || '1');
+    const totalVestingShares = parseFloat(String(globalProps.total_vesting_shares).split(' ')[0] || '1');
+    const totalVestingFundHive = parseFloat(String(globalProps.total_vesting_fund_hive).split(' ')[0] || '1');
     
     // Calculate Hive Power (HP) from VESTS
     const hivePerVest = totalVestingFundHive / totalVestingShares;
@@ -421,6 +431,7 @@ export async function getHiveWalletBalances(username: string) {
       hbd: parseFloat(hbdBalance.toFixed(3)),
       hp: parseFloat(hivePower.toFixed(3)),
       savingsHbd: parseFloat(savingsHbdBalance.toFixed(3)),
+      savingsHive: parseFloat(savingsHiveBalance.toFixed(3)),
       vestingShares: parseFloat(vestingShares.toFixed(6)),
     };
   } catch (error) {
@@ -430,6 +441,7 @@ export async function getHiveWalletBalances(username: string) {
       hbd: 0,
       hp: 0,
       savingsHbd: 0,
+      savingsHive: 0,
       vestingShares: 0,
     };
   }
