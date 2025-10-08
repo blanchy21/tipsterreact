@@ -1,0 +1,12 @@
+# Ignore all markdown files in node_modules
+node_modules/
+
+# Ignore build outputs
+.next/
+out/
+build/
+
+# Optionally ignore specific documentation files
+# README.md
+# CHANGELOG.md
+
