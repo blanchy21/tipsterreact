@@ -80,8 +80,9 @@ export function calculateHiveReputation(reputation: number): number {
  */
 export async function getHiveUserReputation(username: string): Promise<number> {
   try {
-    // First try to get reputation from a reputation API service
+    // Try to get reputation from a third-party service that calculates it
     try {
+      // Use a different API endpoint that might have reputation data
       const repResponse = await fetch(`https://api.hive.blog`, {
         method: 'POST',
         headers: {
@@ -89,22 +90,27 @@ export async function getHiveUserReputation(username: string): Promise<number> {
         },
         body: JSON.stringify({
           jsonrpc: '2.0',
-          method: 'condenser_api.get_account_reputation',
+          method: 'condenser_api.get_account',
           params: [username],
           id: 1
         })
       });
       
       const repData = await repResponse.json();
-      console.log(`Reputation API response for ${username}:`, repData);
+      console.log(`Account API response for ${username}:`, repData);
       
-      if (repData.result && repData.result !== 0) {
-        const calculatedReputation = calculateHiveReputation(Number(repData.result));
-        console.log(`Calculated reputation from reputation API for ${username}:`, calculatedReputation);
-        return calculatedReputation;
+      if (repData.result && repData.result.reputation !== undefined) {
+        const rawRep = repData.result.reputation;
+        console.log(`Raw reputation from account API for ${username}:`, rawRep);
+        
+        if (rawRep !== 0) {
+          const calculatedReputation = calculateHiveReputation(Number(rawRep));
+          console.log(`Calculated reputation from account API for ${username}:`, calculatedReputation);
+          return calculatedReputation;
+        }
       }
     } catch (error) {
-      console.log(`Reputation API failed for ${username}:`, error);
+      console.log(`Account API failed for ${username}:`, error);
     }
     
     // Fallback to account data method
@@ -190,10 +196,10 @@ export async function getHiveUserReputation(username: string): Promise<number> {
       }
     }
     
-    // If all else fails, try a third-party reputation service
-    console.log(`Trying third-party reputation service for ${username}...`);
+    // If all else fails, try a different Hive API endpoint
+    console.log(`Trying alternative Hive API endpoint for ${username}...`);
     try {
-      const thirdPartyResponse = await fetch(`https://api.hive.blog`, {
+      const altResponse = await fetch(`https://api.openhive.network`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -206,21 +212,49 @@ export async function getHiveUserReputation(username: string): Promise<number> {
         })
       });
       
-      const thirdPartyData = await thirdPartyResponse.json();
-      console.log(`Third-party API response for ${username}:`, thirdPartyData);
+      const altData = await altResponse.json();
+      console.log(`Alternative API response for ${username}:`, altData);
       
-      if (thirdPartyData.result && thirdPartyData.result.reputation !== undefined) {
-        const rawRep = thirdPartyData.result.reputation;
-        console.log(`Third-party raw reputation for ${username}:`, rawRep);
+      if (altData.result && altData.result.reputation !== undefined) {
+        const rawRep = altData.result.reputation;
+        console.log(`Alternative API raw reputation for ${username}:`, rawRep);
         
         if (rawRep !== 0) {
           const calculatedReputation = calculateHiveReputation(Number(rawRep));
-          console.log(`Calculated reputation from third-party for ${username}:`, calculatedReputation);
+          console.log(`Calculated reputation from alternative API for ${username}:`, calculatedReputation);
           return calculatedReputation;
         }
       }
     } catch (error) {
-      console.log(`Third-party reputation service failed for ${username}:`, error);
+      console.log(`Alternative API failed for ${username}:`, error);
+    }
+    
+    // Final fallback: try to calculate reputation from other account data
+    console.log(`Trying to calculate reputation from account data for ${username}...`);
+    try {
+      // Use the account data we already have to estimate reputation
+      const accountData = await getHiveAccount(username);
+      if (accountData) {
+        // Try to estimate reputation based on other metrics
+        const postCount = accountData.post_count || 0;
+        const curationRewards = accountData.curation_rewards || 0;
+        const postingRewards = accountData.posting_rewards || 0;
+        
+        console.log(`Account metrics for ${username}:`, {
+          postCount,
+          curationRewards,
+          postingRewards
+        });
+        
+        // Simple estimation based on activity
+        if (postCount > 1000 || curationRewards > 1000000 || postingRewards > 1000000) {
+          const estimatedReputation = Math.min(74, Math.max(25, 25 + Math.floor(postCount / 200)));
+          console.log(`Estimated reputation for ${username}:`, estimatedReputation);
+          return estimatedReputation;
+        }
+      }
+    } catch (error) {
+      console.log(`Reputation estimation failed for ${username}:`, error);
     }
     
     console.log(`No account found in direct API for ${username}`);
