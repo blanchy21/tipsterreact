@@ -56,6 +56,14 @@ const nextConfig = {
         protocol: "https",
         hostname: "images.ecency.com",
       },
+      {
+        protocol: "https",
+        hostname: "cdn.steemitimages.com",
+      },
+      {
+        protocol: "https",
+        hostname: "steemitimages.com",
+      },
     ],
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
