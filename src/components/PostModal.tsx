@@ -129,44 +129,36 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
     }
   };
 
-  // Upload image to a service and get a clean URL
+  // Upload image to Hive's image service
   const uploadImageToService = async (file: File): Promise<string> => {
-    // Simulate upload delay
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    // Example implementation for different services:
-    
-    // Option 1: IPFS (decentralized, good for Hive)
-    // const formData = new FormData();
-    // formData.append('file', file);
-    // const response = await fetch('/api/upload-ipfs', { method: 'POST', body: formData });
-    // const { hash } = await response.json();
-    // return `https://ipfs.io/ipfs/${hash}`;
-    
-    // Option 2: Imgur
-    // const formData = new FormData();
-    // formData.append('image', file);
-    // const response = await fetch('https://api.imgur.com/3/image', {
-    //   method: 'POST',
-    //   headers: { 'Authorization': 'Client-ID YOUR_CLIENT_ID' },
-    //   body: formData
-    // });
-    // const data = await response.json();
-    // return data.data.link;
-    
-    // Option 3: Hive's image service (like PeakD uses)
-    // const formData = new FormData();
-    // formData.append('file', file);
-    // const response = await fetch('https://images.hive.blog/upload', {
-    //   method: 'POST',
-    //   body: formData
-    // });
-    // return response.url;
-    
-    // For demo purposes, return a realistic-looking URL
-    const fileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const randomId = Math.random().toString(36).substring(2, 15);
-    return `https://images.hive.blog/upload/${randomId}-${fileName}`;
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Upload to images.hive.blog (Hive's official image hosting)
+      const response = await fetch('https://images.hive.blog/upload', {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Upload failed: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      
+      // images.hive.blog returns the URL in the response
+      if (data.url) {
+        return data.url;
+      } else if (typeof data === 'string') {
+        return data;
+      } else {
+        throw new Error('Invalid response from image service');
+      }
+    } catch (error) {
+      console.error('Hive image upload error:', error);
+      throw new Error('Failed to upload image to Hive. Please try again.');
+    }
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
