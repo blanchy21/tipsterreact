@@ -47,41 +47,54 @@ export default function SportsSubmenu({ isOpen, selectedSport, onSportSelect, on
   console.log('SportsSubmenu: Rendering popup');
 
   return (
-    <div 
-      className="fixed w-72 rounded-lg shadow-2xl" 
-      style={{ 
-        position: 'fixed',
-        left: '400px',
-        top: '200px',
-        zIndex: 9999,
-        backgroundColor: '#FF0000',
-        border: '5px solid yellow',
-        padding: '20px',
-        minHeight: '400px'
-      }}
-    >
+    <>
+      {/* Backdrop */}
       <div 
-        className="p-3 rounded-lg" 
+        className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+        style={{ zIndex: 9998 }}
+      />
+      
+      {/* Modal */}
+      <div 
+        className="fixed rounded-xl shadow-2xl" 
         style={{ 
-          backgroundColor: '#FFFFFF',
+          position: 'fixed',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
+          zIndex: 9999,
+          backgroundColor: '#0A0A14',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          width: '600px',
+          maxHeight: '80vh',
+          backdropFilter: 'blur(20px)'
+        }}
+      >
+      <div 
+        className="p-6" 
+        style={{ 
+          backgroundColor: 'transparent',
           position: 'relative',
           zIndex: 1
         }}
       >
-        <div className="flex items-center justify-between px-3 py-2 border-b border-white/30 mb-2">
-          <h3 className="text-sm font-semibold text-slate-100">Select Sport</h3>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-2xl font-bold text-white mb-1">Select Sport</h2>
+            <p className="text-gray-400 text-sm">Choose a sport to filter discussions and content</p>
+          </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md hover:bg-white/20 transition-colors"
+            className="p-2 rounded-lg hover:bg-white/10 transition-colors"
           >
-            <ChevronDown className="w-4 h-4 text-slate-400" />
+            <ChevronDown className="w-6 h-6 text-gray-400" />
           </button>
         </div>
+        
         <div 
-          className="max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent" 
+          className="grid grid-cols-2 gap-3 max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent" 
           style={{ 
-            backgroundColor: '#000000', 
-            background: '#000000',
             position: 'relative',
             zIndex: 1
           }}
@@ -94,22 +107,24 @@ export default function SportsSubmenu({ isOpen, selectedSport, onSportSelect, on
                 onClose();
               }}
               className={[
-                "w-full text-left px-3 py-2.5 rounded-md text-sm transition-colors",
-                "hover:bg-white/20",
+                "w-full text-left px-4 py-4 rounded-xl text-base transition-all duration-200",
+                "hover:bg-white/10 hover:scale-105",
                 selectedSport === sport
-                  ? "bg-sky-500/50 text-sky-100 ring-1 ring-sky-500/60 font-medium"
-                  : "text-slate-300 hover:text-slate-100"
+                  ? "bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-white ring-2 ring-blue-500/50 font-semibold shadow-lg"
+                  : "text-gray-300 hover:text-white bg-white/5"
               ].join(' ')}
-              style={{ 
-                backgroundColor: selectedSport === sport ? 'rgba(14, 165, 233, 0.8)' : '#000000',
-                background: selectedSport === sport ? 'rgba(14, 165, 233, 0.8)' : '#000000'
-              }}
             >
-              {sport}
+              <div className="flex items-center justify-between">
+                <span>{sport}</span>
+                {selectedSport === sport && (
+                  <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                )}
+              </div>
             </button>
           ))}
         </div>
       </div>
     </div>
+    </>
   );
 }
