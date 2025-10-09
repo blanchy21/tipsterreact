@@ -156,7 +156,6 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
       
       {/* Sports Submenu - Fixed Position Popup */}
       <div ref={submenuRef}>
-        {console.log('Sidebar rendering SportsSubmenu with isOpen:', showSportsSubmenu)}
         <SportsSubmenu
           isOpen={showSportsSubmenu}
           selectedSport={selectedSport}

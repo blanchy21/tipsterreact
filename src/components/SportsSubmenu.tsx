@@ -48,21 +48,22 @@ export default function SportsSubmenu({ isOpen, selectedSport, onSportSelect, on
 
   return (
     <div 
-      className="fixed w-72 border-2 border-red-500 rounded-lg shadow-2xl bg-black" 
+      className="fixed w-72 rounded-lg shadow-2xl" 
       style={{ 
         position: 'fixed',
         left: '400px',
         top: '200px',
         zIndex: 9999,
-        backgroundColor: '#000000',
-        border: '2px solid red'
+        backgroundColor: '#FF0000',
+        border: '5px solid yellow',
+        padding: '20px',
+        minHeight: '400px'
       }}
     >
       <div 
         className="p-3 rounded-lg" 
         style={{ 
-          backgroundColor: '#000000', 
-          background: '#000000',
+          backgroundColor: '#FFFFFF',
           position: 'relative',
           zIndex: 1
         }}
