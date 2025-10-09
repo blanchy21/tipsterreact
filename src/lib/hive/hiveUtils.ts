@@ -771,6 +771,94 @@ export async function getAllFollowing(username: string): Promise<string[]> {
   }
 }
 
+/**
+ * Get Resource Credits information for a user
+ */
+export async function getResourceCredits(username: string) {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    const account = await getHiveAccount(username);
+    if (!account) {
+      return {
+        current: 0,
+        max: 0,
+        percentage: 0,
+        regenerated: 0
+      };
+    }
+
+    // Get RC manabar data
+    const rcManabar = (account as any).rc_manabar;
+    const maxRc = (account as any).max_rc;
+    
+    if (!rcManabar || !maxRc) {
+      return {
+        current: 0,
+        max: 0,
+        percentage: 0,
+        regenerated: 0
+      };
+    }
+
+    // Calculate current RC based on regeneration
+    const now = new Date().getTime() / 1000; // Current time in seconds
+    const lastUpdate = new Date(rcManabar.last_update_time).getTime() / 1000;
+    const timePassed = now - lastUpdate;
+    
+    // RC regenerates at 20% per day (approximately 0.000231481% per second)
+    const regenerationRate = 0.000231481; // per second
+    const regeneratedRc = Math.min(timePassed * regenerationRate * maxRc, maxRc);
+    const currentRc = Math.min(rcManabar.current_mana + regeneratedRc, maxRc);
+    
+    const percentage = (currentRc / maxRc) * 100;
+
+    return {
+      current: Math.floor(currentRc),
+      max: Math.floor(maxRc),
+      percentage: Math.round(percentage * 100) / 100,
+      regenerated: Math.floor(regeneratedRc)
+    };
+  } catch (error) {
+    console.error('Error getting resource credits:', error);
+    return {
+      current: 0,
+      max: 0,
+      percentage: 0,
+      regenerated: 0
+    };
+  }
+}
+
+/**
+ * Get Resource Credit costs for different operations
+ */
+export async function getResourceCreditCosts() {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    const [resourceParams, resourcePool] = await Promise.all([
+      client.database.call('get_resource_params', []),
+      client.database.call('get_resource_pool', [])
+    ]);
+
+    return {
+      resourceParams,
+      resourcePool
+    };
+  } catch (error) {
+    console.error('Error getting RC costs:', error);
+    return {
+      resourceParams: null,
+      resourcePool: null
+    };
+  }
+}
+
 // ============================================
 // QUERY FUNCTIONS
 // ============================================

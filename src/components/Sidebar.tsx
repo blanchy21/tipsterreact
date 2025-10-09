@@ -24,6 +24,7 @@ import { SidebarItem as SidebarItemType } from '@/lib/types';
 import { useNotifications } from '@/lib/contexts/NotificationsContext';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useHiveAuth } from '@/lib/contexts/HiveAuthContext';
+import { getResourceCredits } from '@/lib/hive/hiveUtils';
 
 interface SidebarProps {
   selected: string;
@@ -51,6 +52,7 @@ const items: SidebarItemType[] = [
 
 export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, selectedSport, onSportSelect, onShowLandingPage, onShowAuthModal }: SidebarProps) {
   const [showSportsSubmenu, setShowSportsSubmenu] = useState(false);
+  const [resourceCredits, setResourceCredits] = useState({ current: 0, max: 0, percentage: 0 });
   const submenuRef = useRef<HTMLDivElement>(null);
   const { unreadCount } = useNotifications();
   const { user, signOut } = useAuth();
@@ -71,6 +73,22 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [showSportsSubmenu]);
+
+  // Fetch Resource Credits when user changes
+  useEffect(() => {
+    const fetchResourceCredits = async () => {
+      if (hiveUser?.username) {
+        try {
+          const rc = await getResourceCredits(hiveUser.username);
+          setResourceCredits(rc);
+        } catch (error) {
+          console.error('Error fetching resource credits:', error);
+        }
+      }
+    };
+
+    fetchResourceCredits();
+  }, [hiveUser?.username]);
   return (
     <aside className={[
         "hidden md:flex md:flex-col shrink-0",
@@ -177,7 +195,7 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-sm font-bold text-white">100</span>
+                  <span className="text-sm font-bold text-white">{Math.round(resourceCredits.percentage)}</span>
                 </div>
                 <span className="text-base font-medium text-white">RC</span>
               </div>
