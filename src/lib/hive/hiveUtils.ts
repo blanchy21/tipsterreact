@@ -780,7 +780,10 @@ export async function getResourceCredits(username: string) {
   }
 
   try {
-    const account = await getHiveAccount(username);
+    // Try to get RC data using a different API call
+    const rcResponse = await client.database.call('get_accounts', [[username]]);
+    const account = rcResponse && rcResponse[0] ? rcResponse[0] : await getHiveAccount(username);
+    
     if (!account) {
       return {
         current: 0,
@@ -790,11 +793,20 @@ export async function getResourceCredits(username: string) {
       };
     }
 
-    // Get RC manabar data
-    const rcManabar = (account as any).rc_manabar;
-    const maxRc = (account as any).max_rc;
+    // Get RC manabar data - try different possible field names
+    const rcManabar = (account as any).rc_manabar || (account as any).rc_mana || (account as any).resource_credits;
+    const maxRc = (account as any).max_rc || (account as any).max_resource_credits || (account as any).rc_max;
+    
+    console.log('Trying different RC field names:');
+    console.log('rc_manabar:', (account as any).rc_manabar);
+    console.log('rc_mana:', (account as any).rc_mana);
+    console.log('resource_credits:', (account as any).resource_credits);
+    console.log('max_rc:', (account as any).max_rc);
+    console.log('max_resource_credits:', (account as any).max_resource_credits);
+    console.log('rc_max:', (account as any).rc_max);
     
     if (!rcManabar || !maxRc) {
+      console.log('No RC data found, returning default values');
       return {
         current: 0,
         max: 0,
@@ -805,8 +817,11 @@ export async function getResourceCredits(username: string) {
 
     // Debug logging
     console.log('RC Debug for', username, ':');
+    console.log('Full account object:', account);
     console.log('rcManabar:', rcManabar);
     console.log('maxRc:', maxRc);
+    console.log('Account keys containing RC:', Object.keys(account).filter(key => key.toLowerCase().includes('rc')));
+    console.log('Account keys containing mana:', Object.keys(account).filter(key => key.toLowerCase().includes('mana')));
     
     // Calculate current RC based on regeneration
     const now = new Date().getTime() / 1000; // Current time in seconds
