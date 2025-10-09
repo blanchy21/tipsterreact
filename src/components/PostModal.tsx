@@ -176,26 +176,15 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
     setIsUploadingImage(true);
     const fileName = file.name.split('.')[0];
     
-    // Insert loading placeholder first (using a data URI to avoid 404 errors)
-    const loadingPlaceholder = `![${fileName}](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMzMzIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkxvYWRpbmcuLi48L3RleHQ+PC9zdmc+)`;
-    insertMarkdown('', loadingPlaceholder, '');
-    
     try {
       // Upload to service and get clean URL
       const imageUrl = await uploadImageToService(file);
       
-      // Replace the loading placeholder with the real URL
-      const newContent = content.replace(
-        loadingPlaceholder,
-        `![${fileName}](${imageUrl})`
-      );
-      setContent(newContent);
+      // Insert the image markdown with the uploaded URL
+      insertMarkdown('', `![${fileName}](${imageUrl})`, '');
       
     } catch (error) {
       console.error('Image upload failed:', error);
-      // Remove the loading placeholder on error
-      const newContent = content.replace(loadingPlaceholder, '');
-      setContent(newContent);
       alert('Failed to upload image. Please try again or use an image URL instead.');
     } finally {
       setIsUploadingImage(false);
@@ -406,14 +395,19 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploadingImage}
-                  className={`p-2 rounded hover:bg-white/10 transition-colors ${
+                  className={`p-2 rounded hover:bg-slate-700/50 transition-colors relative ${
                     isUploadingImage 
                       ? 'text-slate-600 cursor-not-allowed' 
                       : 'text-slate-400 hover:text-sky-400'
                   }`}
                   title={isUploadingImage ? "Uploading..." : "Upload Image"}
                 >
-                  <Upload className={`w-4 h-4 ${isUploadingImage ? 'animate-pulse' : ''}`} />
+                  <div className="relative">
+                    <ImageIcon className={`w-4 h-4 ${isUploadingImage ? 'animate-pulse' : ''}`} />
+                    {!isUploadingImage && (
+                      <PlusCircle className="w-2 h-2 absolute -bottom-0.5 -right-0.5 bg-slate-900 rounded-full" />
+                    )}
+                  </div>
                 </button>
                 <button
                   type="button"
@@ -556,7 +550,20 @@ Examples:
                             <code className="bg-slate-800 text-sky-300 px-1.5 py-0.5 rounded text-sm font-mono" {...props} /> :
                             <code className="block bg-slate-800 text-sky-300 p-4 rounded-lg text-sm font-mono overflow-x-auto mb-4" {...props} />,
                         blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-sky-500 pl-4 italic text-slate-400 mb-4" {...props} />,
-                        img: ({node, ...props}: any) => <img className="max-w-full h-auto rounded-lg my-4" {...props} />,
+                        img: ({node, ...props}: any) => (
+                          <img 
+                            className="max-w-full h-auto rounded-lg my-4 border border-slate-700" 
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'block';
+                              target.style.padding = '2rem';
+                              target.style.background = '#1e293b';
+                              target.style.color = '#94a3b8';
+                              target.alt = `⚠️ Image preview unavailable: ${props.alt || 'image'}`;
+                            }}
+                            {...props} 
+                          />
+                        ),
                       }}
                     >
                       {content}
