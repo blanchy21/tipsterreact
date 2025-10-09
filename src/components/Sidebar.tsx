@@ -76,14 +76,19 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
 
   // Fetch Resource Credits when user changes
   useEffect(() => {
+    console.log('Sidebar useEffect triggered for RC fetch, hiveUser:', hiveUser?.username);
     const fetchResourceCredits = async () => {
       if (hiveUser?.username) {
+        console.log('Fetching RC for user:', hiveUser.username);
         try {
           const rc = await getResourceCredits(hiveUser.username);
+          console.log('RC fetched successfully:', rc);
           setResourceCredits(rc);
         } catch (error) {
           console.error('Error fetching resource credits:', error);
         }
+      } else {
+        console.log('No hiveUser.username, skipping RC fetch');
       }
     };
 
