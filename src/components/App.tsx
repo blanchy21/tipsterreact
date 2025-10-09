@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Post, FollowingUser } from '@/lib/types';
 // Using Hive blockchain for data storage
-import { createPost as createHivePost, getFeedPosts, likePost } from '@/lib/hive/hiveUtils';
+import { createPost as createHivePost, createHiveBlogPost, getFeedPosts, likePost } from '@/lib/hive/hiveUtils';
 import Sidebar from './Sidebar';
 import SportsSubmenu from './SportsSubmenu';
 import MobileHeader from './MobileHeader';
@@ -136,17 +136,20 @@ function AppContent() {
     }
 
     try {
-      // Create post on Hive blockchain
-      await createHivePost(
+      // Create proper Hive blog post using comment operation
+      // This will make the post visible on other Hive frontends
+      const tags = [...(postData.tags || []), postData.sport, 'sports'];
+      const result = await createHiveBlogPost(
         user.id, // username
-        postData.content,
-        postData.imageUrl,
-        postData.sport
+        postData.title,
+        postData.content, // Should be markdown formatted
+        tags,
+        postData.imageUrl
       );
 
       // Add post to local feed immediately for instant feedback
       const newPost: Post = {
-        id: `post-${Date.now()}`,
+        id: result.permlink || `post-${Date.now()}`,
         user: {
           id: user.id,
           name: user.name,
@@ -166,9 +169,12 @@ function AppContent() {
       };
       
       setPosts((prev: Post[]) => [newPost, ...prev]);
+      
+      // Show success message
+      alert('Post published successfully on Hive blockchain!');
     } catch (error) {
-      // Error creating post on Hive blockchain
-      alert('Failed to create post. Please try again.');
+      console.error('Error creating post on Hive blockchain:', error);
+      alert('Failed to create post. Please make sure Hive Keychain is installed and you are logged in.');
     }
   };
 
@@ -412,7 +418,7 @@ function AppContent() {
                 </ErrorBoundary>
               </div>
             ) : selected === 'wallet' ? (
-              <div className="flex-1">
+              <div className="flex-1 overflow-y-auto">
                 <ErrorBoundary>
                   <WalletPage />
                 </ErrorBoundary>

@@ -38,13 +38,9 @@ const sports = [
 ];
 
 export default function SportsSubmenu({ isOpen, selectedSport, onSportSelect, onClose }: SportsSubmenuProps) {
-  console.log('SportsSubmenu render - isOpen:', isOpen);
-  
   if (!isOpen) {
     return null;
   }
-
-  console.log('SportsSubmenu: Rendering popup');
 
   return (
     <>

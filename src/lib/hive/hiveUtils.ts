@@ -23,25 +23,13 @@ export async function getHiveAccount(username: string) {
   }
   
   try {
-    console.log(`Fetching account data for: ${username}`);
     const accounts = await client.database.getAccounts([username]);
-    console.log(`Found ${accounts.length} accounts`);
     
     if (accounts.length === 0) {
-      console.log(`No accounts found for ${username}`);
       return null;
     }
     
-    const account = accounts[0];
-    console.log(`Account found:`, {
-      name: account.name,
-      reputation: account.reputation,
-      created: account.created,
-      // Log more fields to see what's available
-      keys: Object.keys(account)
-    });
-    
-    return account;
+    return accounts[0];
   } catch (error) {
     console.error('Error fetching Hive account:', error);
     throw error;
@@ -81,50 +69,37 @@ export function calculateHiveReputation(reputation: number): number {
 export async function getHiveUserReputation(username: string): Promise<number> {
   try {
     // First, let's use the dhive client to see what we get
-    console.log(`===== REPUTATION DEBUGGING FOR ${username} =====`);
     
     try {
       const account = await getHiveAccount(username);
       if (account) {
-        console.log(`dhive account object keys:`, Object.keys(account));
-        console.log(`dhive account.reputation:`, account.reputation);
-        console.log(`dhive account.reputation type:`, typeof account.reputation);
         
         // Check if reputation is a string that needs to be parsed
         if (account.reputation && typeof account.reputation === 'string') {
-          console.log(`Reputation is a string, trying to parse:`, account.reputation);
           const parsedRep = parseInt(account.reputation);
-          console.log(`Parsed reputation:`, parsedRep);
           
           if (parsedRep !== 0 && !isNaN(parsedRep)) {
-            const calculated = calculateHiveReputation(parsedRep);
-            console.log(`Calculated from parsed string:`, calculated);
-            return calculated;
+            return calculateHiveReputation(parsedRep);
           }
         }
         
         // Check if it's a number type
         if (account.reputation && typeof account.reputation === 'number') {
-          console.log(`Reputation is a number:`, account.reputation);
           if (account.reputation !== 0) {
-            const calculated = calculateHiveReputation(account.reputation);
-            console.log(`Calculated from number:`, calculated);
-            return calculated;
+            return calculateHiveReputation(account.reputation);
           }
         }
         
         // Check if reputation exists as an object
         if (account.reputation && typeof account.reputation === 'object') {
-          console.log(`Reputation is an object:`, JSON.stringify(account.reputation));
+          // Handle object type reputation if needed
         }
       }
     } catch (error) {
-      console.log(`dhive client error:`, error);
     }
     
     // Try using the Hive Bridge API (used by modern Hive frontends)
     try {
-      console.log(`Trying Hive Bridge API for ${username}...`);
       const bridgeResponse = await fetch(`https://api.hive.blog`, {
         method: 'POST',
         headers: {
@@ -142,22 +117,15 @@ export async function getHiveUserReputation(username: string): Promise<number> {
       });
       
       const bridgeData = await bridgeResponse.json();
-      console.log(`Bridge API response for ${username}:`, bridgeData);
-      
       if (bridgeData.result) {
-        console.log(`Bridge profile data:`, JSON.stringify(bridgeData.result, null, 2));
-        console.log(`Bridge profile fields:`, Object.keys(bridgeData.result));
         
         // Check for reputation in the bridge response
         if (bridgeData.result.reputation !== undefined) {
-          console.log(`Bridge reputation value:`, bridgeData.result.reputation);
-          console.log(`Bridge reputation type:`, typeof bridgeData.result.reputation);
           
           // The bridge API might return reputation already calculated
           const repValue = bridgeData.result.reputation;
           if (typeof repValue === 'number' && repValue >= 25 && repValue <= 100) {
             const roundedRep = Math.round(repValue);
-            console.log(`Using bridge reputation directly:`, roundedRep);
             return roundedRep;
           }
         }
@@ -531,6 +499,98 @@ export async function updateUserProfile(
 /**
  * Create a new post using custom_json
  */
+/**
+ * Create a proper Hive blog post using the comment operation
+ * This creates a post that appears on the Hive blockchain and can be seen by other frontends
+ */
+export async function createHiveBlogPost(
+  username: string,
+  title: string,
+  body: string, // Markdown content
+  tags: string[] = [],
+  imageUrl?: string
+): Promise<{ success: boolean; permlink?: string }> {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  const keychain = getHiveKeychain();
+  if (!keychain) {
+    throw new Error('Hive Keychain not found');
+  }
+
+  try {
+    // Generate permlink from title
+    const permlink = generatePermlinkFromTitle(title);
+    
+    // Main tag (community/category) - using 'hive-' format for communities
+    const mainTag = tags.length > 0 ? tags[0].toLowerCase() : 'sports';
+    const parentPermlink = mainTag.startsWith('hive-') ? mainTag : `hive-${mainTag}`;
+    
+    // Prepare JSON metadata
+    const jsonMetadata = {
+      tags: tags.length > 0 ? tags : ['sports'],
+      app: 'sportsarena/0.1',
+      format: 'markdown',
+      ...(imageUrl && { image: [imageUrl] })
+    };
+
+    // Format body with image if provided
+    let formattedBody = body;
+    if (imageUrl) {
+      formattedBody = `![](${imageUrl})\n\n${body}`;
+    }
+
+    return new Promise((resolve, reject) => {
+      keychain.requestBroadcast(
+        username,
+        [
+          [
+            'comment',
+            {
+              parent_author: '',
+              parent_permlink: parentPermlink,
+              author: username,
+              permlink: permlink,
+              title: title,
+              body: formattedBody,
+              json_metadata: JSON.stringify(jsonMetadata)
+            }
+          ]
+        ],
+        'posting',
+        (response: any) => {
+          if (response.success) {
+            resolve({ success: true, permlink });
+          } else {
+            reject(new Error(response.message || 'Failed to create post'));
+          }
+        }
+      );
+    });
+  } catch (error) {
+    console.error('Error creating Hive blog post:', error);
+    throw error;
+  }
+}
+
+/**
+ * Generate a permlink from a title (for blog posts)
+ */
+function generatePermlinkFromTitle(title: string): string {
+  // Convert title to lowercase, replace spaces with hyphens, remove special chars
+  const basePermlink = title
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .substring(0, 255); // Hive permlink max length
+  
+  // Add timestamp to ensure uniqueness
+  const timestamp = Date.now().toString(36);
+  return `${basePermlink}-${timestamp}`;
+}
+
 export async function createPost(
   username: string,
   content: string,
@@ -831,19 +891,6 @@ export async function getVotingMana(username: string) {
     
     const percentage = (currentMana / maxMana) * 100;
 
-    console.log('Voting Mana Debug for', username, ':');
-    console.log('vestingShares:', vestingShares);
-    console.log('effectiveVestingShares:', effectiveVestingShares);
-    console.log('maxMana (calculated):', maxMana);
-    console.log('votingManabar.current_mana:', votingManabar.current_mana);
-    console.log('votingManabar.last_update_time:', votingManabar.last_update_time);
-    console.log('now (timestamp):', now);
-    console.log('lastUpdate (timestamp):', lastUpdate);
-    console.log('timePassed (seconds):', timePassed);
-    console.log('regeneratedMana:', regeneratedMana);
-    console.log('currentMana (total):', currentMana);
-    console.log('percentage:', percentage);
-    console.log('RAW percentage from current_mana only:', (Number(votingManabar.current_mana) / maxMana) * 100);
 
     return {
       current: Math.floor(currentMana),
@@ -1160,6 +1207,126 @@ export async function getVotingPower(username: string): Promise<number> {
   } catch (error) {
     console.error('Error getting voting power:', error);
     return 0;
+  }
+}
+
+/**
+ * Convert VESTS to HP
+ */
+async function convertVestsToHP(vests: number): Promise<number> {
+  if (!client) {
+    return 0;
+  }
+  
+  try {
+    const globalProps = await client.database.getDynamicGlobalProperties();
+    const totalVestingFundHive = parseFloat(String(globalProps.total_vesting_fund_hive).split(' ')[0] || '1');
+    const totalVestingShares = parseFloat(String(globalProps.total_vesting_shares).split(' ')[0] || '1');
+    const hivePerVest = totalVestingFundHive / totalVestingShares;
+    
+    return vests * hivePerVest;
+  } catch (error) {
+    console.error('Error converting VESTS to HP:', error);
+    return 0;
+  }
+}
+
+/**
+ * Get wallet transactions for a user
+ */
+export interface WalletTransaction {
+  id: number;
+  timestamp: string;
+  type: string;
+  amount: string;
+  from?: string;
+  to?: string;
+  memo?: string;
+}
+
+export async function getWalletTransactions(
+  username: string,
+  limit: number = 50
+): Promise<WalletTransaction[]> {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    // Get conversion rate for VESTS to HP
+    const globalProps = await client.database.getDynamicGlobalProperties();
+    const totalVestingFundHive = parseFloat(String(globalProps.total_vesting_fund_hive).split(' ')[0] || '1');
+    const totalVestingShares = parseFloat(String(globalProps.total_vesting_shares).split(' ')[0] || '1');
+    const hivePerVest = totalVestingFundHive / totalVestingShares;
+    
+    const history = await client.database.getAccountHistory(username, -1, limit);
+    
+    const walletOps = [
+      'transfer',
+      'transfer_to_vesting',
+      'withdraw_vesting',
+      'transfer_to_savings',
+      'transfer_from_savings',
+      'claim_reward_balance',
+      'fill_vesting_withdraw',
+      'interest',
+      'delegate_vesting_shares'
+    ];
+    
+    const transactions: WalletTransaction[] = [];
+    
+    history.forEach((item: any) => {
+      const [id, tx] = item;
+      const [opType, opData] = tx.op;
+      
+      if (walletOps.includes(opType)) {
+        const transaction: WalletTransaction = {
+          id,
+          timestamp: tx.timestamp,
+          type: opType,
+          amount: '',
+          from: opData.from,
+          to: opData.to,
+          memo: opData.memo
+        };
+        
+        // Extract amount based on operation type
+        if (opData.amount) {
+          transaction.amount = opData.amount;
+        } else if (opData.reward_hive || opData.reward_hbd || opData.reward_vests) {
+          const rewards = [];
+          if (opData.reward_hive && opData.reward_hive !== '0.000 HIVE') {
+            rewards.push(opData.reward_hive);
+          }
+          if (opData.reward_hbd && opData.reward_hbd !== '0.000 HBD') {
+            rewards.push(opData.reward_hbd);
+          }
+          if (opData.reward_vests && opData.reward_vests !== '0.000000 VESTS') {
+            // Convert VESTS to HP for display
+            const vests = parseFloat(opData.reward_vests.split(' ')[0]);
+            const hp = vests * hivePerVest;
+            rewards.push(`${hp.toFixed(3)} HP`);
+          }
+          transaction.amount = rewards.join(', ');
+        } else if (opData.vesting_shares) {
+          // Convert vesting_shares (VESTS) to HP for delegation operations
+          const vests = parseFloat(String(opData.vesting_shares).split(' ')[0]);
+          const hp = vests * hivePerVest;
+          transaction.amount = `${hp.toFixed(3)} HP`;
+        } else if (opData.withdrawn) {
+          transaction.amount = opData.withdrawn;
+        } else if (opData.interest) {
+          transaction.amount = opData.interest;
+        }
+        
+        transactions.push(transaction);
+      }
+    });
+    
+    return transactions.reverse(); // Most recent first
+  } catch (error) {
+    console.error('Error getting wallet transactions:', error);
+    return [];
   }
 }
 

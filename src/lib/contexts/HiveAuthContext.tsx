@@ -46,7 +46,6 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
   const [isKeychainInstalled, setIsKeychainInstalled] = useState(false);
 
   useEffect(() => {
-    console.log('HiveAuthContext: Initializing...');
     
     // Check if Hive Keychain is installed
     setIsKeychainInstalled(isHiveKeychainInstalled());
@@ -56,7 +55,6 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
     if (storedUser) {
       try {
         const parsedUser: HiveUser = JSON.parse(storedUser);
-        console.log('HiveAuthContext: Found stored user:', parsedUser.username);
         
         // Verify the user still exists and update metadata
         verifyAndSetUser(parsedUser.username, parsedUser.authMethod);
@@ -86,7 +84,6 @@ export function HiveAuthProvider({ children }: { children: React.ReactNode }) {
       const metadata = await getUserMetadata(username);
       const reputation = await getHiveUserReputation(username);
       
-      console.log(`Fetched reputation for ${username}:`, reputation);
       
       const newHiveUser: HiveUser = {
         username,

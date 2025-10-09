@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Wallet, CreditCard, ArrowUpRight, ArrowDownLeft, Eye, EyeOff, RefreshCw, TrendingUp } from 'lucide-react';
+import { Wallet, CreditCard, ArrowUpRight, ArrowDownLeft, Eye, EyeOff, RefreshCw, TrendingUp, History } from 'lucide-react';
 import { useHiveAuth } from '@/lib/contexts/HiveAuthContext';
-import { getHiveWalletBalances, getHivePrices } from '@/lib/hive/hiveUtils';
+import { getHiveWalletBalances, getHivePrices, getWalletTransactions, WalletTransaction } from '@/lib/hive/hiveUtils';
 
 interface WalletBalance {
   sportsBucks: number;
@@ -28,6 +28,8 @@ export default function WalletPage() {
   });
   const [loading, setLoading] = useState(true);
   const [prices, setPrices] = useState({ hive: 0.25, hbd: 1.00 });
+  const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
+  const [loadingTransactions, setLoadingTransactions] = useState(false);
   const { hiveUser } = useHiveAuth();
 
   const fetchWalletBalances = async () => {
@@ -38,9 +40,11 @@ export default function WalletPage() {
 
     try {
       setLoading(true);
-      const [balances, currentPrices] = await Promise.all([
+      setLoadingTransactions(true);
+      const [balances, currentPrices, txHistory] = await Promise.all([
         getHiveWalletBalances(hiveUser.username),
-        getHivePrices()
+        getHivePrices(),
+        getWalletTransactions(hiveUser.username, 100)
       ]);
       
       setPrices(currentPrices);
@@ -53,10 +57,12 @@ export default function WalletPage() {
         savingsHbd: balances.savingsHbd,
         delegatedHive: balances.savingsHive || 0 // savingsHive is actually delegated HP
       });
+      setTransactions(txHistory);
     } catch (error) {
       // Error fetching wallet balances
     } finally {
       setLoading(false);
+      setLoadingTransactions(false);
     }
   };
 
@@ -65,8 +71,71 @@ export default function WalletPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hiveUser?.username]);
 
+  // Format transaction type for display
+  const formatTransactionType = (type: string) => {
+    const typeMap: { [key: string]: string } = {
+      'transfer': 'Transfer',
+      'transfer_to_vesting': 'Power Up',
+      'withdraw_vesting': 'Power Down Start',
+      'fill_vesting_withdraw': 'Power Down',
+      'transfer_to_savings': 'To Savings',
+      'transfer_from_savings': 'From Savings',
+      'claim_reward_balance': 'Claim Rewards',
+      'interest': 'Savings Interest',
+      'delegate_vesting_shares': 'Delegation'
+    };
+    return typeMap[type] || type;
+  };
+
+  // Get transaction icon and color
+  const getTransactionIcon = (type: string, from?: string, to?: string) => {
+    const username = hiveUser?.username;
+    
+    if (type === 'claim_reward_balance') {
+      return { icon: '🎁', color: 'text-green-400', bg: 'bg-green-500/20' };
+    }
+    if (type === 'interest') {
+      return { icon: '💰', color: 'text-yellow-400', bg: 'bg-yellow-500/20' };
+    }
+    if (type === 'transfer_to_vesting') {
+      return { icon: '⚡', color: 'text-purple-400', bg: 'bg-purple-500/20' };
+    }
+    if (type === 'fill_vesting_withdraw') {
+      return { icon: '🔓', color: 'text-blue-400', bg: 'bg-blue-500/20' };
+    }
+    if (type === 'transfer') {
+      if (from === username) {
+        return { icon: '📤', color: 'text-red-400', bg: 'bg-red-500/20' };
+      }
+      return { icon: '📥', color: 'text-green-400', bg: 'bg-green-500/20' };
+    }
+    if (type.includes('savings')) {
+      return { icon: '🔒', color: 'text-cyan-400', bg: 'bg-cyan-500/20' };
+    }
+    if (type === 'delegate_vesting_shares') {
+      return { icon: '🤝', color: 'text-orange-400', bg: 'bg-orange-500/20' };
+    }
+    return { icon: '💼', color: 'text-gray-400', bg: 'bg-gray-500/20' };
+  };
+
+  // Format timestamp
+  const formatTimestamp = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
   return (
-        <div className="flex-1 overflow-y-auto bg-[#0A0A14]">
+        <div className="bg-black min-h-full">
           <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
@@ -367,6 +436,74 @@ export default function WalletPage() {
             <span className="text-blue-400 font-semibold">Receive</span>
           </button>
         </div>
+
+        {/* Transaction History */}
+        {hiveUser?.username && (
+          <div className="mb-8">
+            <div className="flex items-center gap-3 mb-4">
+              <History className="w-5 h-5 text-white/70" />
+              <h2 className="text-lg font-semibold text-white">Recent Transactions</h2>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+              {loadingTransactions ? (
+                <div className="p-8 text-center">
+                  <RefreshCw className="w-8 h-8 text-white/50 animate-spin mx-auto mb-2" />
+                  <p className="text-white/60">Loading transactions...</p>
+                </div>
+              ) : transactions.length === 0 ? (
+                <div className="p-8 text-center">
+                  <History className="w-12 h-12 text-white/30 mx-auto mb-2" />
+                  <p className="text-white/60">No transactions yet</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-white/10 max-h-[600px] overflow-y-auto">
+                  {transactions.map((tx) => {
+                    const { icon, color, bg } = getTransactionIcon(tx.type, tx.from, tx.to);
+                    const isOutgoing = tx.from === hiveUser.username;
+                    
+                    return (
+                      <div key={tx.id} className="p-4 hover:bg-white/5 transition-colors">
+                        <div className="flex items-start gap-3">
+                          <div className={`w-10 h-10 ${bg} rounded-lg flex items-center justify-center flex-shrink-0`}>
+                            <span className="text-lg">{icon}</span>
+                          </div>
+                          
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <h3 className={`font-semibold ${color}`}>
+                                {formatTransactionType(tx.type)}
+                              </h3>
+                              <span className={`font-bold ${isOutgoing && tx.type === 'transfer' ? 'text-red-400' : 'text-green-400'}`}>
+                                {isOutgoing && tx.type === 'transfer' ? '- ' : '+ '}
+                                {tx.amount}
+                              </span>
+                            </div>
+                            
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/60">
+                              {tx.from && tx.type === 'transfer' && (
+                                <span>
+                                  {isOutgoing ? 'To' : 'From'}: 
+                                  <span className="text-white/80 ml-1">@{isOutgoing ? tx.to : tx.from}</span>
+                                </span>
+                              )}
+                              {tx.memo && (
+                                <span className="truncate max-w-xs" title={tx.memo}>
+                                  📝 {tx.memo}
+                                </span>
+                              )}
+                              <span className="ml-auto">{formatTimestamp(tx.timestamp)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Coming Soon Section */}
         <div className="bg-white/5 border border-white/10 rounded-xl p-8 text-center">

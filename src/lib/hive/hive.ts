@@ -8,9 +8,6 @@ const HIVE_NODES = [
   'https://api.openhive.network',
 ];
 
-// Check if Hive configuration is available
-console.log('Hive Debug: Initializing Hive client...');
-
 let client: Client | null = null;
 
 try {
@@ -20,8 +17,6 @@ try {
     failoverThreshold: 10,
     consoleOnFailover: true,
   });
-  
-  console.log('Hive: Client initialized successfully');
 } catch (error) {
   console.error("Hive initialization failed:", error);
   client = null;
