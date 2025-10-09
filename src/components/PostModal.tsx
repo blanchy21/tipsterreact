@@ -263,9 +263,9 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
         className="fixed inset-0 bg-black/60 backdrop-blur-sm" 
         onClick={onClose}
       />
-      <div className="relative w-full h-full bg-black border border-white/20 shadow-2xl flex flex-col">
+      <div className="relative w-full h-full bg-slate-900 border border-slate-700 shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/10 flex-shrink-0">
+        <div className="flex items-center justify-between p-6 border-b border-slate-700 bg-slate-800/50 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-sky-500/20 flex items-center justify-center">
               <PlusCircle className="w-5 h-5 text-sky-400" />
@@ -286,7 +286,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
         {/* Split View Container */}
         <div className="flex-1 flex overflow-hidden">
           {/* Left Panel - Editor */}
-          <div className="w-1/2 border-r border-white/10 flex flex-col">
+          <div className="w-1/2 border-r border-slate-700 flex flex-col bg-slate-900">
             <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
               <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Content Moderation Alert */}
@@ -307,13 +307,13 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                 <button
                   type="button"
                   onClick={() => setShowSportDropdown(!showSportDropdown)}
-                  className="w-full flex items-center justify-between px-4 py-3 bg-white/5 border border-white/10 rounded-lg hover:bg-white/10 transition-colors"
+                  className="w-full flex items-center justify-between px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-lg hover:bg-slate-700/50 transition-colors"
                 >
                   <span className="text-slate-200">{sport}</span>
                   <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${showSportDropdown ? 'rotate-180' : ''}`} />
                 </button>
                 {showSportDropdown && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-slate-800 border border-white/20 rounded-lg shadow-xl z-10 max-h-48 overflow-y-auto">
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-slate-800 border border-slate-600 rounded-lg shadow-xl z-10 max-h-48 overflow-y-auto">
                     {sports.map((sportOption) => (
                       <button
                         key={sportOption}
@@ -322,7 +322,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                           setSport(sportOption);
                           setShowSportDropdown(false);
                         }}
-                        className="w-full text-left px-4 py-3 hover:bg-white/10 transition-colors text-slate-200"
+                        className="w-full text-left px-4 py-3 hover:bg-slate-700/50 transition-colors text-slate-200"
                       >
                         {sportOption}
                       </button>
@@ -341,7 +341,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="What's your discussion about?"
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg focus:border-sky-500/50 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-200 placeholder:text-slate-500"
+                className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-lg focus:border-sky-500/50 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-200 placeholder:text-slate-400"
                 required
               />
             </div>
@@ -353,11 +353,11 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
               </label>
               
               {/* Markdown Formatting Toolbar */}
-              <div className="flex items-center gap-1 p-2 bg-white/5 border border-white/10 rounded-t-lg border-b-0 flex-wrap">
+              <div className="flex items-center gap-1 p-2 bg-slate-800/50 border border-slate-600 rounded-t-lg border-b-0 flex-wrap">
                 <button
                   type="button"
                   onClick={() => handleMarkdownFormat('bold')}
-                  className="p-2 rounded hover:bg-white/10 transition-colors text-slate-400 hover:text-sky-400"
+                  className="p-2 rounded hover:bg-slate-700/50 transition-colors text-slate-400 hover:text-sky-400"
                   title="Bold (**text**)"
                 >
                   <Bold className="w-4 h-4" />
@@ -365,7 +365,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                 <button
                   type="button"
                   onClick={() => handleMarkdownFormat('italic')}
-                  className="p-2 rounded hover:bg-white/10 transition-colors text-slate-400 hover:text-sky-400"
+                  className="p-2 rounded hover:bg-slate-700/50 transition-colors text-slate-400 hover:text-sky-400"
                   title="Italic (*text*)"
                 >
                   <Italic className="w-4 h-4" />
@@ -373,7 +373,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                 <button
                   type="button"
                   onClick={() => handleMarkdownFormat('heading')}
-                  className="p-2 rounded hover:bg-white/10 transition-colors text-slate-400 hover:text-sky-400"
+                  className="p-2 rounded hover:bg-slate-700/50 transition-colors text-slate-400 hover:text-sky-400"
                   title="Heading (## text)"
                 >
                   <Heading className="w-4 h-4" />
@@ -381,7 +381,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                 <button
                   type="button"
                   onClick={() => handleMarkdownFormat('list')}
-                  className="p-2 rounded hover:bg-white/10 transition-colors text-slate-400 hover:text-sky-400"
+                  className="p-2 rounded hover:bg-slate-700/50 transition-colors text-slate-400 hover:text-sky-400"
                   title="List (- item)"
                 >
                   <List className="w-4 h-4" />
@@ -389,7 +389,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                 <button
                   type="button"
                   onClick={() => handleMarkdownFormat('link')}
-                  className="p-2 rounded hover:bg-white/10 transition-colors text-slate-400 hover:text-sky-400"
+                  className="p-2 rounded hover:bg-slate-700/50 transition-colors text-slate-400 hover:text-sky-400"
                   title="Link ([text](url))"
                 >
                   <LinkIcon className="w-4 h-4" />
@@ -397,7 +397,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                 <button
                   type="button"
                   onClick={() => handleMarkdownFormat('image')}
-                  className="p-2 rounded hover:bg-white/10 transition-colors text-slate-400 hover:text-sky-400"
+                  className="p-2 rounded hover:bg-slate-700/50 transition-colors text-slate-400 hover:text-sky-400"
                   title="Image (![alt](url))"
                 >
                   <ImageIcon className="w-4 h-4" />
@@ -418,7 +418,7 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
                 <button
                   type="button"
                   onClick={() => handleMarkdownFormat('code')}
-                  className="p-2 rounded hover:bg-white/10 transition-colors text-slate-400 hover:text-sky-400"
+                  className="p-2 rounded hover:bg-slate-700/50 transition-colors text-slate-400 hover:text-sky-400"
                   title="Code (`code`)"
                 >
                   <Code className="w-4 h-4" />
@@ -436,14 +436,14 @@ export default function PostModal({ open, onClose, onSubmit, selectedSport }: Po
 
               {/* Image URL input */}
               {showImageInput && (
-                <div className="p-3 bg-slate-800/50 border border-white/10 rounded-lg">
+                <div className="p-3 bg-slate-800/50 border border-slate-600 rounded-lg">
                   <div className="flex items-center gap-2">
                     <input
                       type="url"
                       value={imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
                       placeholder="Enter image URL..."
-                      className="flex-1 px-3 py-2 bg-white/5 border border-white/10 rounded text-slate-200 placeholder:text-slate-500 text-sm"
+                      className="flex-1 px-3 py-2 bg-slate-800/50 border border-slate-600 rounded text-slate-200 placeholder:text-slate-400 text-sm"
                     />
                     <button
                       type="button"
@@ -477,7 +477,7 @@ Examples:
 - List item
 [link text](url)
 `code`"
-                className="w-full min-h-[300px] px-4 py-3 bg-white/5 border border-white/10 rounded-b-lg focus:border-sky-500/50 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-200 resize-y font-mono text-sm"
+                className="w-full min-h-[300px] px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-b-lg focus:border-sky-500/50 focus:ring-2 focus:ring-sky-500/20 outline-none text-slate-200 resize-y font-mono text-sm"
                 style={{ minHeight: '300px' }}
                 required
               />
@@ -499,7 +499,7 @@ Examples:
               </div>
               
               {/* Form Actions */}
-              <div className="flex items-center justify-end gap-3 p-6 border-t border-white/10 flex-shrink-0">
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-700 bg-slate-800/30 flex-shrink-0">
                 <button
                   type="button"
                   onClick={onClose}
@@ -520,8 +520,8 @@ Examples:
           </div>
 
           {/* Right Panel - Preview */}
-          <div className="w-1/2 flex flex-col bg-slate-950/50">
-            <div className="p-4 border-b border-white/10 flex items-center gap-2 flex-shrink-0">
+          <div className="w-1/2 flex flex-col bg-slate-700/40">
+            <div className="p-4 border-b border-slate-700 bg-slate-800/70 flex items-center gap-2 flex-shrink-0">
               <Eye className="w-4 h-4 text-sky-400" />
               <h3 className="text-sm font-semibold text-slate-200">Live Preview</h3>
             </div>
