@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import Logo from './Logo';
 import SidebarItem from './SidebarItem';
-import SportsSubmenu from './SportsSubmenu';
 import { SidebarItem as SidebarItemType } from '@/lib/types';
 import { useNotifications } from '@/lib/contexts/NotificationsContext';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -35,6 +34,8 @@ interface SidebarProps {
   onSportSelect: (sport: string) => void;
   onShowLandingPage?: () => void;
   onShowAuthModal?: (mode: 'login' | 'signup') => void;
+  showSportsSubmenu: boolean;
+  onToggleSportsSubmenu: () => void;
 }
 
 const items: SidebarItemType[] = [
@@ -50,12 +51,10 @@ const items: SidebarItemType[] = [
   { icon: Settings, label: 'Admin', key: 'admin' },
 ];
 
-export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, selectedSport, onSportSelect, onShowLandingPage, onShowAuthModal }: SidebarProps) {
-  const [showSportsSubmenu, setShowSportsSubmenu] = useState(false);
+export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, selectedSport, onSportSelect, onShowLandingPage, onShowAuthModal, showSportsSubmenu, onToggleSportsSubmenu }: SidebarProps) {
   const [showUserMenu, setShowUserMenu] = useState(false); // User menu expanded state
   const [resourceCredits, setResourceCredits] = useState({ current: 0, max: 0, percentage: 0 });
   const [votingMana, setVotingMana] = useState(0); // Voting mana percentage
-  const submenuRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const { unreadCount } = useNotifications();
   const { user, signOut } = useAuth();
@@ -65,29 +64,20 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       
-      // Check if click is outside sports submenu
-      if (submenuRef.current && !submenuRef.current.contains(target)) {
-        // Don't close if clicking the sports button itself
-        const sportsButton = document.querySelector('[data-sports-button]');
-        if (!sportsButton?.contains(target)) {
-          setShowSportsSubmenu(false);
-        }
-      }
-      
       // Check if click is outside user menu
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setShowUserMenu(false);
       }
     };
 
-    if (showSportsSubmenu || showUserMenu) {
+    if (showUserMenu) {
       document.addEventListener('mousedown', handleClickOutside);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [showSportsSubmenu, showUserMenu]);
+  }, [showUserMenu]);
 
   // Fetch Resource Credits and Voting Mana when user changes
   useEffect(() => {
@@ -142,8 +132,8 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
                 badge={item.key === 'notifications' ? unreadCount : undefined}
                 onClick={() => {
                   if (item.key === 'top') {
-                    console.log('Sports button clicked, toggling from', showSportsSubmenu, 'to', !showSportsSubmenu);
-                    setShowSportsSubmenu(!showSportsSubmenu);
+                    console.log('Sports button clicked');
+                    onToggleSportsSubmenu();
                   } else {
                     onSelect(item.key);
                   }
@@ -153,16 +143,6 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
           </div>
         ))}
       </nav>
-      
-      {/* Sports Submenu - Fixed Position Popup */}
-      <div ref={submenuRef}>
-        <SportsSubmenu
-          isOpen={showSportsSubmenu}
-          selectedSport={selectedSport}
-          onSportSelect={onSportSelect}
-          onClose={() => setShowSportsSubmenu(false)}
-        />
-      </div>
 
       <div className="mt-3 pt-3 border-t border-white/5 space-y-2">
         {/* Collapsible User Profile Section */}

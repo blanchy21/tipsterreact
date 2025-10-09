@@ -5,6 +5,7 @@ import { Post, FollowingUser } from '@/lib/types';
 // Using Hive blockchain for data storage
 import { createPost as createHivePost, getFeedPosts, likePost } from '@/lib/hive/hiveUtils';
 import Sidebar from './Sidebar';
+import SportsSubmenu from './SportsSubmenu';
 import MobileHeader from './MobileHeader';
 import Feed from './Feed';
 import RightSidebar from './RightSidebar';
@@ -39,6 +40,7 @@ function AppContent() {
   const [selectedSport, setSelectedSport] = useState('All Sports');
   const [showLandingPage, setShowLandingPage] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showSportsSubmenu, setShowSportsSubmenu] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('login');
   const [viewingUserId, setViewingUserId] = useState<string | null>(null);
 
@@ -367,6 +369,16 @@ function AppContent() {
               onSportSelect={handleSportSelect}
               onShowLandingPage={handleShowLandingPage}
               onShowAuthModal={handleShowAuthModal}
+              showSportsSubmenu={showSportsSubmenu}
+              onToggleSportsSubmenu={() => setShowSportsSubmenu(!showSportsSubmenu)}
+            />
+            
+            {/* Sports Submenu - Rendered outside Sidebar to avoid overflow clipping */}
+            <SportsSubmenu
+              isOpen={showSportsSubmenu}
+              selectedSport={selectedSport}
+              onSportSelect={handleSportSelect}
+              onClose={() => setShowSportsSubmenu(false)}
             />
 
             {selected === 'profile' ? (
