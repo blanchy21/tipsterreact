@@ -187,23 +187,23 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
               <div className="absolute bottom-full left-0 right-0 mb-2 p-4 rounded-xl bg-black/95 border border-gray-800/80 backdrop-blur-md shadow-2xl z-50">
                 {/* Resource Credits */}
                 <div className="flex items-center justify-around mb-4 pb-4 border-b border-gray-700/50">
-                  <div className="flex flex-col items-center gap-1">
-                    <div className="w-10 h-10 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
-                      <span className="text-sm font-bold text-white">{votingMana}</span>
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-16 h-16 rounded-full bg-red-500 border-3 border-white flex items-center justify-center">
+                      <span className="text-lg font-bold text-white">{votingMana}</span>
                     </div>
-                    <span className="text-xs font-medium text-gray-300">HIVE</span>
+                    <span className="text-sm font-medium text-gray-300">HIVE</span>
                   </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <div className="w-10 h-10 rounded-full bg-yellow-500 border-2 border-white flex items-center justify-center">
-                      <span className="text-sm font-bold text-white">0</span>
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-16 h-16 rounded-full bg-yellow-500 border-3 border-white flex items-center justify-center">
+                      <span className="text-lg font-bold text-white">0</span>
                     </div>
-                    <span className="text-xs font-medium text-gray-300">SB</span>
+                    <span className="text-sm font-medium text-gray-300">SB</span>
                   </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <div className="w-10 h-10 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center">
-                      <span className="text-sm font-bold text-white">{Math.round(resourceCredits.percentage)}</span>
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-16 h-16 rounded-full bg-blue-500 border-3 border-white flex items-center justify-center">
+                      <span className="text-lg font-bold text-white">{Math.round(resourceCredits.percentage)}</span>
                     </div>
-                    <span className="text-xs font-medium text-gray-300">RC</span>
+                    <span className="text-sm font-medium text-gray-300">RC</span>
                   </div>
                 </div>
 
