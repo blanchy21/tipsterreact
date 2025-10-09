@@ -803,22 +803,42 @@ export async function getResourceCredits(username: string) {
       };
     }
 
+    // Debug logging
+    console.log('RC Debug for', username, ':');
+    console.log('rcManabar:', rcManabar);
+    console.log('maxRc:', maxRc);
+    
     // Calculate current RC based on regeneration
     const now = new Date().getTime() / 1000; // Current time in seconds
     const lastUpdate = new Date(rcManabar.last_update_time).getTime() / 1000;
     const timePassed = now - lastUpdate;
+    
+    console.log('Time calculations:');
+    console.log('now:', now);
+    console.log('lastUpdate:', lastUpdate);
+    console.log('timePassed:', timePassed);
     
     // RC regenerates at 20% per day (approximately 0.000231481% per second)
     const regenerationRate = 0.000231481; // per second
     const regeneratedRc = Math.min(timePassed * regenerationRate * maxRc, maxRc);
     const currentRc = Math.min(rcManabar.current_mana + regeneratedRc, maxRc);
     
+    console.log('RC calculations:');
+    console.log('regeneratedRc:', regeneratedRc);
+    console.log('currentRc:', currentRc);
+    console.log('current_mana:', rcManabar.current_mana);
+    
     const percentage = (currentRc / maxRc) * 100;
+    
+    console.log('Final percentage:', percentage);
+
+    // If current_mana is already at or near max, use 100%
+    const simplePercentage = rcManabar.current_mana >= maxRc * 0.99 ? 100 : percentage;
 
     return {
       current: Math.floor(currentRc),
       max: Math.floor(maxRc),
-      percentage: Math.round(percentage * 100) / 100,
+      percentage: Math.round(simplePercentage * 100) / 100,
       regenerated: Math.floor(regeneratedRc)
     };
   } catch (error) {
