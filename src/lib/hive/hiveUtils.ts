@@ -805,23 +805,45 @@ export async function getVotingMana(username: string) {
       };
     }
 
+    // Get vesting shares to calculate max voting mana
+    const vestingShares = parseFloat(String(account.vesting_shares).split(' ')[0] || '0');
+    const receivedVestingShares = parseFloat(String(account.received_vesting_shares).split(' ')[0] || '0');
+    const delegatedVestingShares = parseFloat(String(account.delegated_vesting_shares).split(' ')[0] || '0');
+    
+    // Calculate effective vesting shares (HP)
+    const effectiveVestingShares = vestingShares + receivedVestingShares - delegatedVestingShares;
+    
+    // Max voting mana is based on effective vesting shares (in the same units)
+    // The max mana is stored as effectiveVestingShares * 1000000 (VESTS to mana conversion)
+    const maxMana = effectiveVestingShares * 1000000;
+
     // Calculate current voting mana based on regeneration
     const now = new Date().getTime() / 1000; // Current time in seconds
     const lastUpdate = votingManabar.last_update_time;
     const timePassed = now - lastUpdate;
     
-    // Voting mana regenerates at 20% per day (same as RC)
+    // Voting mana regenerates at 20% per day (0.000231481% per second)
     const regenerationRate = 0.000231481; // per second
-    const maxMana = Number(votingManabar.current_mana) || 10000; // Default to 10000 if not available
     const regeneratedMana = Math.min(timePassed * regenerationRate * maxMana, maxMana);
     const currentMana = Math.min(Number(votingManabar.current_mana) + regeneratedMana, maxMana);
     
     const percentage = (currentMana / maxMana) * 100;
 
+    console.log('Voting Mana Debug for', username, ':');
+    console.log('vestingShares:', vestingShares);
+    console.log('receivedVestingShares:', receivedVestingShares);
+    console.log('delegatedVestingShares:', delegatedVestingShares);
+    console.log('effectiveVestingShares:', effectiveVestingShares);
+    console.log('maxMana (calculated):', maxMana);
+    console.log('votingManabar.current_mana:', votingManabar.current_mana);
+    console.log('regeneratedMana:', regeneratedMana);
+    console.log('currentMana (total):', currentMana);
+    console.log('percentage:', percentage);
+
     return {
       current: Math.floor(currentMana),
       max: Math.floor(maxMana),
-      percentage: Math.round(percentage)
+      percentage: Math.round(percentage * 100) / 100 // Keep 2 decimal places for debugging
     };
   } catch (error) {
     console.error('Error getting voting mana:', error);
