@@ -52,28 +52,42 @@ const items: SidebarItemType[] = [
 
 export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, selectedSport, onSportSelect, onShowLandingPage, onShowAuthModal }: SidebarProps) {
   const [showSportsSubmenu, setShowSportsSubmenu] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false); // User menu expanded state
   const [resourceCredits, setResourceCredits] = useState({ current: 0, max: 0, percentage: 0 });
   const [votingMana, setVotingMana] = useState(0); // Voting mana percentage
   const submenuRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
   const { unreadCount } = useNotifications();
   const { user, signOut } = useAuth();
-  const { hiveUser, refreshReputation } = useHiveAuth();
+  const { hiveUser } = useHiveAuth();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (submenuRef.current && !submenuRef.current.contains(event.target as Node)) {
-        setShowSportsSubmenu(false);
+      const target = event.target as Node;
+      
+      // Check if click is outside sports submenu
+      if (submenuRef.current && !submenuRef.current.contains(target)) {
+        // Don't close if clicking the sports button itself
+        const sportsButton = document.querySelector('[data-sports-button]');
+        if (!sportsButton?.contains(target)) {
+          setShowSportsSubmenu(false);
+        }
+      }
+      
+      // Check if click is outside user menu
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setShowUserMenu(false);
       }
     };
 
-    if (showSportsSubmenu) {
+    if (showSportsSubmenu || showUserMenu) {
       document.addEventListener('mousedown', handleClickOutside);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [showSportsSubmenu]);
+  }, [showSportsSubmenu, showUserMenu]);
 
   // Fetch Resource Credits and Voting Mana when user changes
   useEffect(() => {
@@ -117,128 +131,122 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
             className={[
               "transition duration-700", 
               isLoaded ? "opacity-100 translate-x-0" : "opacity-0 translate-x-2", 
-              `delay-[${idx * 40}ms]`,
-              item.key === 'top' ? 'relative' : ''
+              `delay-[${idx * 40}ms]`
             ].join(' ')}
           >
-            <SidebarItem
-              icon={item.icon}
-              label={item.key === 'top' && selectedSport !== 'All Sports' ? `${item.label} (${selectedSport})` : item.label}
-              active={selected === item.key}
-              badge={item.key === 'notifications' ? unreadCount : undefined}
-              onClick={() => {
-                if (item.key === 'top') {
-                  setShowSportsSubmenu(!showSportsSubmenu);
-                } else {
-                  onSelect(item.key);
-                }
-              }}
-            />
-            {item.key === 'top' && (
-              <div ref={submenuRef} className="relative" style={{ position: 'relative', zIndex: 9999 }}>
-                <SportsSubmenu
-                  isOpen={showSportsSubmenu}
-                  selectedSport={selectedSport}
-                  onSportSelect={onSportSelect}
-                  onClose={() => setShowSportsSubmenu(false)}
-                />
-              </div>
-            )}
+            <div data-sports-button={item.key === 'top' ? 'true' : undefined}>
+              <SidebarItem
+                icon={item.icon}
+                label={item.key === 'top' && selectedSport !== 'All Sports' ? `${item.label} (${selectedSport})` : item.label}
+                active={selected === item.key}
+                badge={item.key === 'notifications' ? unreadCount : undefined}
+                onClick={() => {
+                  if (item.key === 'top') {
+                    console.log('Sports button clicked, toggling from', showSportsSubmenu, 'to', !showSportsSubmenu);
+                    setShowSportsSubmenu(!showSportsSubmenu);
+                  } else {
+                    onSelect(item.key);
+                  }
+                }}
+              />
+            </div>
           </div>
         ))}
       </nav>
+      
+      {/* Sports Submenu - Fixed Position Popup */}
+      <div ref={submenuRef}>
+        <SportsSubmenu
+          isOpen={showSportsSubmenu}
+          selectedSport={selectedSport}
+          onSportSelect={onSportSelect}
+          onClose={() => setShowSportsSubmenu(false)}
+        />
+      </div>
 
       <div className="mt-3 pt-3 border-t border-white/5 space-y-2">
-        {/* Enhanced User Profile Section */}
+        {/* Collapsible User Profile Section */}
         {user && (
-          <div className="mb-4 p-4 rounded-xl bg-black/40 border border-gray-800/50 backdrop-blur-sm">
-            {/* User Profile Header */}
-            <div className="flex items-center gap-3 mb-4">
-              <div className="relative">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-semibold overflow-hidden relative">
-                  {user.avatar ? (
-                    <Image 
-                      src={user.avatar} 
-                      alt={user.name} 
-                      fill
-                      className="object-cover" 
-                    />
-                  ) : (
-                    user.name?.charAt(0)?.toUpperCase() || 'U'
-                  )}
+          <div ref={userMenuRef} className="relative mb-4">
+            {/* Clickable User Profile Header */}
+            <button
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              className="w-full p-3 rounded-xl bg-black/40 border border-gray-800/50 backdrop-blur-sm hover:bg-black/60 transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-semibold overflow-hidden relative">
+                    {user.avatar ? (
+                      <Image 
+                        src={user.avatar} 
+                        alt={user.name} 
+                        fill
+                        className="object-cover"
+                        sizes="48px"
+                      />
+                    ) : (
+                      user.name?.charAt(0)?.toUpperCase() || 'U'
+                    )}
+                  </div>
+                  {/* Reputation Badge */}
+                  <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-black border-2 border-white flex items-center justify-center">
+                    <span className="text-xs font-bold text-white">
+                      {hiveUser?.reputation ? Math.round(hiveUser.reputation) : 25}
+                    </span>
+                  </div>
                 </div>
-                {/* Reputation Badge */}
-                <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-black border-2 border-white flex items-center justify-center">
-                  <span className="text-sm font-bold text-white">
-                    {(() => {
-                      return hiveUser?.reputation ? hiveUser.reputation : 25;
-                    })()}
-                  </span>
+                <div className="flex-1 min-w-0 text-left">
+                  <div className="text-base font-bold text-white truncate">{user.name}</div>
+                  <div className="text-sm text-gray-400 truncate">{user.handle}</div>
                 </div>
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-xl font-bold text-white truncate">{user.name}</div>
-                <div className="text-base text-gray-400 truncate">{user.handle}</div>
-              </div>
-            </div>
+            </button>
 
-            {/* Resource Credits */}
-            <div className="flex items-center gap-4 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-sm font-bold text-white">{votingMana}</span>
+            {/* Expandable Menu */}
+            {showUserMenu && (
+              <div className="absolute bottom-full left-0 right-0 mb-2 p-4 rounded-xl bg-black/95 border border-gray-800/80 backdrop-blur-md shadow-2xl z-50">
+                {/* Resource Credits */}
+                <div className="flex items-center justify-around mb-4 pb-4 border-b border-gray-700/50">
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="w-10 h-10 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
+                      <span className="text-sm font-bold text-white">{votingMana}</span>
+                    </div>
+                    <span className="text-xs font-medium text-gray-300">HIVE</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="w-10 h-10 rounded-full bg-yellow-500 border-2 border-white flex items-center justify-center">
+                      <span className="text-sm font-bold text-white">0</span>
+                    </div>
+                    <span className="text-xs font-medium text-gray-300">SB</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="w-10 h-10 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center">
+                      <span className="text-sm font-bold text-white">{Math.round(resourceCredits.percentage)}</span>
+                    </div>
+                    <span className="text-xs font-medium text-gray-300">RC</span>
+                  </div>
                 </div>
-                <span className="text-base font-medium text-white">HIVE</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-yellow-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-sm font-bold text-white">0</span>
-                </div>
-                <span className="text-base font-medium text-white">SB</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-sm font-bold text-white">{Math.round(resourceCredits.percentage)}</span>
-                </div>
-                <span className="text-base font-medium text-white">RC</span>
-              </div>
-            </div>
 
-            {/* Account Management */}
-            <div className="space-y-2">
-              <div className="border-t border-gray-700/50 pt-3">
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800/50 transition-colors">
-                  <div className="w-7 h-7 rounded-full bg-gray-600 flex items-center justify-center">
-                    <span className="text-sm font-bold text-white">1</span>
-                  </div>
-                  <span className="text-base text-gray-300">Switch accounts (1)</span>
-                </button>
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800/50 transition-colors">
-                  <div className="w-7 h-7 rounded-full bg-gray-600 flex items-center justify-center">
-                    <span className="text-sm font-bold text-white">+</span>
-                  </div>
-                  <span className="text-base text-gray-300">Add account</span>
-                </button>
-                <button 
-                  onClick={refreshReputation}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-blue-900/30 transition-colors"
-                >
-                  <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center">
-                    <span className="text-sm font-bold text-white">↻</span>
-                  </div>
-                  <span className="text-base text-blue-400">Refresh Reputation</span>
-                </button>
-                <button 
-                  onClick={signOut}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-900/30 transition-colors"
-                >
-                  <div className="w-7 h-7 rounded-full bg-red-600 flex items-center justify-center">
-                    <span className="text-sm font-bold text-white">↗</span>
-                  </div>
-                  <span className="text-base text-red-400">Logout {user.handle}</span>
-                </button>
+                {/* Account Management */}
+                <div className="space-y-1">
+                  <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <Users className="w-5 h-5 text-gray-400" />
+                    <span className="text-sm text-gray-300">Switch accounts</span>
+                  </button>
+                  <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <PlusCircle className="w-5 h-5 text-green-400" />
+                    <span className="text-sm text-green-400">Add account</span>
+                  </button>
+                  <button 
+                    onClick={signOut}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-900/30 transition-colors"
+                  >
+                    <LogOut className="w-5 h-5 text-red-400" />
+                    <span className="text-sm text-red-400">Logout {user.handle}</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
 
