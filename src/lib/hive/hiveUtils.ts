@@ -819,26 +819,31 @@ export async function getVotingMana(username: string) {
 
     // Calculate current voting mana based on regeneration
     const now = new Date().getTime() / 1000; // Current time in seconds
-    const lastUpdate = votingManabar.last_update_time;
+    const lastUpdate = Number(votingManabar.last_update_time);
     const timePassed = now - lastUpdate;
     
-    // Voting mana regenerates at 20% per day (0.000231481% per second)
-    const regenerationRate = 0.000231481; // per second
-    const regeneratedMana = Math.min(timePassed * regenerationRate * maxMana, maxMana);
+    // Voting mana regenerates at 20% per day
+    // Full regeneration takes 5 days (432000 seconds)
+    const FULL_REGENERATION_SECONDS = 5 * 24 * 60 * 60; // 432000 seconds
+    const regenerationPerSecond = maxMana / FULL_REGENERATION_SECONDS;
+    const regeneratedMana = Math.min(timePassed * regenerationPerSecond, maxMana - Number(votingManabar.current_mana));
     const currentMana = Math.min(Number(votingManabar.current_mana) + regeneratedMana, maxMana);
     
     const percentage = (currentMana / maxMana) * 100;
 
     console.log('Voting Mana Debug for', username, ':');
     console.log('vestingShares:', vestingShares);
-    console.log('receivedVestingShares:', receivedVestingShares);
-    console.log('delegatedVestingShares:', delegatedVestingShares);
     console.log('effectiveVestingShares:', effectiveVestingShares);
     console.log('maxMana (calculated):', maxMana);
     console.log('votingManabar.current_mana:', votingManabar.current_mana);
+    console.log('votingManabar.last_update_time:', votingManabar.last_update_time);
+    console.log('now (timestamp):', now);
+    console.log('lastUpdate (timestamp):', lastUpdate);
+    console.log('timePassed (seconds):', timePassed);
     console.log('regeneratedMana:', regeneratedMana);
     console.log('currentMana (total):', currentMana);
     console.log('percentage:', percentage);
+    console.log('RAW percentage from current_mana only:', (Number(votingManabar.current_mana) / maxMana) * 100);
 
     return {
       current: Math.floor(currentMana),
