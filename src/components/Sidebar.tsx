@@ -24,7 +24,7 @@ import { SidebarItem as SidebarItemType } from '@/lib/types';
 import { useNotifications } from '@/lib/contexts/NotificationsContext';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useHiveAuth } from '@/lib/contexts/HiveAuthContext';
-import { getResourceCredits } from '@/lib/hive/hiveUtils';
+import { getResourceCredits, getVotingMana } from '@/lib/hive/hiveUtils';
 
 interface SidebarProps {
   selected: string;
@@ -53,6 +53,7 @@ const items: SidebarItemType[] = [
 export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, selectedSport, onSportSelect, onShowLandingPage, onShowAuthModal }: SidebarProps) {
   const [showSportsSubmenu, setShowSportsSubmenu] = useState(false);
   const [resourceCredits, setResourceCredits] = useState({ current: 0, max: 0, percentage: 0 });
+  const [votingMana, setVotingMana] = useState(0); // Voting mana percentage
   const submenuRef = useRef<HTMLDivElement>(null);
   const { unreadCount } = useNotifications();
   const { user, signOut } = useAuth();
@@ -74,20 +75,24 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
     };
   }, [showSportsSubmenu]);
 
-  // Fetch Resource Credits when user changes
+  // Fetch Resource Credits and Voting Mana when user changes
   useEffect(() => {
-    const fetchResourceCredits = async () => {
+    const fetchUserStats = async () => {
       if (hiveUser?.username) {
         try {
-          const rc = await getResourceCredits(hiveUser.username);
+          const [rc, mana] = await Promise.all([
+            getResourceCredits(hiveUser.username),
+            getVotingMana(hiveUser.username)
+          ]);
           setResourceCredits(rc);
+          setVotingMana(mana.percentage);
         } catch (error) {
-          console.error('Error fetching resource credits:', error);
+          console.error('Error fetching user stats:', error);
         }
       }
     };
 
-    fetchResourceCredits();
+    fetchUserStats();
   }, [hiveUser?.username]);
   return (
     <aside className={[
@@ -181,13 +186,13 @@ export default function Sidebar({ selected, onSelect, onOpenPost, isLoaded, sele
             <div className="flex items-center gap-4 mb-4">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-sm font-bold text-white">100</span>
+                  <span className="text-sm font-bold text-white">{votingMana}</span>
                 </div>
                 <span className="text-base font-medium text-white">HIVE</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-yellow-500 border-2 border-white flex items-center justify-center">
-                  <span className="text-sm font-bold text-white">100</span>
+                  <span className="text-sm font-bold text-white">0</span>
                 </div>
                 <span className="text-base font-medium text-white">SB</span>
               </div>

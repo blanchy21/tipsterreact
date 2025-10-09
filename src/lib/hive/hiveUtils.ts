@@ -774,6 +774,65 @@ export async function getAllFollowing(username: string): Promise<string[]> {
 /**
  * Get Resource Credits information for a user
  */
+/**
+ * Get voting mana (voting power) for a Hive account
+ * @param username Hive username
+ * @returns Object with current mana, max mana, and percentage
+ */
+export async function getVotingMana(username: string) {
+  if (!client) {
+    throw new Error('Hive client not initialized');
+  }
+
+  try {
+    const account = await getHiveAccount(username);
+    if (!account) {
+      return {
+        current: 0,
+        max: 0,
+        percentage: 0
+      };
+    }
+
+    // Get voting manabar data
+    const votingManabar = (account as any).voting_manabar;
+    
+    if (!votingManabar) {
+      return {
+        current: 0,
+        max: 0,
+        percentage: 0
+      };
+    }
+
+    // Calculate current voting mana based on regeneration
+    const now = new Date().getTime() / 1000; // Current time in seconds
+    const lastUpdate = votingManabar.last_update_time;
+    const timePassed = now - lastUpdate;
+    
+    // Voting mana regenerates at 20% per day (same as RC)
+    const regenerationRate = 0.000231481; // per second
+    const maxMana = Number(votingManabar.current_mana) || 10000; // Default to 10000 if not available
+    const regeneratedMana = Math.min(timePassed * regenerationRate * maxMana, maxMana);
+    const currentMana = Math.min(Number(votingManabar.current_mana) + regeneratedMana, maxMana);
+    
+    const percentage = (currentMana / maxMana) * 100;
+
+    return {
+      current: Math.floor(currentMana),
+      max: Math.floor(maxMana),
+      percentage: Math.round(percentage)
+    };
+  } catch (error) {
+    console.error('Error getting voting mana:', error);
+    return {
+      current: 0,
+      max: 0,
+      percentage: 0
+    };
+  }
+}
+
 export async function getResourceCredits(username: string) {
   if (!client) {
     throw new Error('Hive client not initialized');
