@@ -781,13 +781,9 @@ export async function getResourceCredits(username: string) {
 
   try {
     // Use the correct API call for Resource Credits
-    console.log('Fetching RC data using find_rc_accounts API...');
     const rcResponse = await client.database.call('find_rc_accounts', [[username]]);
     
-    console.log('RC API response:', rcResponse);
-    
     if (!rcResponse || !rcResponse[0]) {
-      console.log('No RC data found in find_rc_accounts, trying alternative approach...');
       
       // Alternative: Try to get RC data from account history or use a different method
       // For now, let's use a simplified approach based on Hive Power
@@ -819,14 +815,6 @@ export async function getResourceCredits(username: string) {
       const currentRc = maxRc;
       const percentage = 100;
       
-      console.log('Using simplified RC calculation:');
-      console.log('vestingShares:', vestingShares);
-      console.log('delegatedVestingShares:', delegatedVestingShares);
-      console.log('netVestingShares:', netVestingShares);
-      console.log('totalVestingShares:', totalVestingShares);
-      console.log('totalRc:', totalRc);
-      console.log('calculated maxRc:', maxRc);
-      console.log('calculated percentage:', percentage);
       
       return {
         current: Math.floor(currentRc),
@@ -837,14 +825,12 @@ export async function getResourceCredits(username: string) {
     }
     
     const rcAccount = rcResponse[0];
-    console.log('RC account data:', rcAccount);
     
     // Extract RC data from the response
     const rcManabar = rcAccount.rc_manabar;
     const maxRc = rcAccount.max_rc;
     
     if (!rcManabar || !maxRc) {
-      console.log('RC manabar or max_rc not found in response');
       return {
         current: 0,
         max: 0,
@@ -868,10 +854,6 @@ export async function getResourceCredits(username: string) {
     // If current_mana is already at or near max, use 100%
     const simplePercentage = rcManabar.current_mana >= maxRc * 0.99 ? 100 : percentage;
 
-    console.log('RC calculation successful:');
-    console.log('currentRc:', currentRc);
-    console.log('maxRc:', maxRc);
-    console.log('percentage:', simplePercentage);
 
     return {
       current: Math.floor(currentRc),
