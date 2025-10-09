@@ -44,20 +44,16 @@ export default function SportsSubmenu({ isOpen, selectedSport, onSportSelect, on
 
   return (
     <div 
-      className="fixed w-64 border border-white/40 rounded-lg shadow-2xl" 
+      className="fixed w-72 border border-white/40 rounded-lg shadow-2xl" 
       style={{ 
-        backgroundColor: '#000000', 
-        background: '#000000',
+        backgroundColor: '#0A0A14', 
         opacity: 1, 
-        backdropFilter: 'none',
         position: 'fixed',
         left: '400px', // Positioned to the right of the sidebar (380px width + 20px gap)
-        top: '50%',
-        transform: 'translateY(-50%)',
+        top: '200px', // Position near the top instead of center
         isolation: 'isolate',
-        zIndex: 99999,
-        willChange: 'transform',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)'
+        zIndex: 50,
+        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.9)'
       }}
     >
       <div 
